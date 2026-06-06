@@ -1,0 +1,1839 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sur Alimentos — Sistema v8.0 Beta</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --p:#2563eb;--pd:#1d4ed8;--ok:#16a34a;--warn:#d97706;--err:#dc2626;
+  --sb:#1e293b;--bg:#f1f5f9;--card:#fff;--txt:#1e293b;--muted:#64748b;
+  --bdr:#e2e8f0;--inp:#f8fafc;
+}
+body{font-family:'Segoe UI',sans-serif;background:var(--bg);color:var(--txt);min-height:100vh}
+/* LOGIN */
+#login-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#1e293b,#0f172a)}
+.lcard{background:#fff;border-radius:16px;padding:40px;width:360px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.lcard h1{color:#1e293b;font-size:22px;font-weight:700;text-align:center}
+.lcard p{color:var(--muted);font-size:12px;text-align:center;margin:4px 0 28px}
+/* LAYOUT */
+#app{display:flex;min-height:100vh}
+#sb{width:240px;background:var(--sb);display:flex;flex-direction:column;position:fixed;top:0;left:0;bottom:0;overflow-y:auto;z-index:100}
+.sb-hdr{padding:16px;border-bottom:1px solid #334155}
+.sb-hdr h2{color:#fff;font-size:15px;font-weight:700}
+.sb-hdr p{color:#94a3b8;font-size:10px}
+.sb-usr{padding:10px 16px;border-bottom:1px solid #334155;font-size:11px;color:#94a3b8}
+.sb-usr strong{color:#fff;display:block;font-size:12px}
+.sb-nav{flex:1;padding:6px 0;overflow-y:auto}
+.ng-title{padding:6px 16px 2px;font-size:9px;font-weight:700;color:#475569;text-transform:uppercase;letter-spacing:.08em}
+.ni{display:flex;align-items:center;gap:8px;padding:7px 16px;color:#cbd5e1;cursor:pointer;font-size:12px;transition:background .1s}
+.ni:hover{background:#334155;color:#fff}
+.ni.active{background:var(--p);color:#fff}
+.ni .ic{width:14px;text-align:center}
+.sb-ft{padding:10px 16px;border-top:1px solid #334155}
+.sb-search{padding:10px 12px;border-bottom:1px solid #334155;position:relative}
+.sb-search input{width:100%;padding:7px 10px 7px 30px;background:#0f172a;border:1px solid #334155;border-radius:8px;color:#e2e8f0;font-size:12px;outline:none}
+.sb-search input::placeholder{color:#475569}
+.sb-search input:focus{border-color:#2563eb}
+.sb-search .si{position:absolute;left:22px;top:50%;transform:translateY(-50%);font-size:13px;pointer-events:none}
+.sb-search-res{position:fixed;left:0;top:0;width:260px;background:#1e293b;border:1px solid #334155;border-radius:0 0 10px 10px;box-shadow:4px 4px 20px rgba(0,0,0,.4);z-index:200;max-height:60vh;overflow-y:auto;padding:8px 0}
+.sb-search-res .sr-item{padding:7px 14px;cursor:pointer;border-bottom:1px solid #1e293b}
+.sb-search-res .sr-item:hover{background:#334155}
+.sb-search-res .sr-item .sr-tipo{font-size:9px;color:#94a3b8;text-transform:uppercase;letter-spacing:.05em}
+.sb-search-res .sr-item .sr-nom{font-size:12px;color:#e2e8f0;font-weight:600}
+.sb-search-res .sr-item .sr-det{font-size:10px;color:#64748b}
+.btn-out{width:100%;padding:7px;background:#334155;border:none;border-radius:6px;color:#94a3b8;cursor:pointer;font-size:12px}
+.btn-out:hover{background:var(--err);color:#fff}
+#main{margin-left:240px;flex:1;min-width:0}
+.topbar{background:#fff;border-bottom:1px solid var(--bdr);padding:11px 20px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50}
+.topbar h2{font-size:16px;font-weight:600}
+.sc{padding:20px}
+/* CARDS */
+.card{background:#fff;border-radius:10px;border:1px solid var(--bdr);overflow:hidden;margin-bottom:16px}
+.ch{padding:12px 16px;border-bottom:1px solid var(--bdr);display:flex;align-items:center;justify-content:space-between}
+.ch h3{font-size:13px;font-weight:600}
+.cb{padding:14px}
+/* FORMS */
+.fg{margin-bottom:11px}
+.fl{display:block;font-size:11px;font-weight:600;color:var(--muted);margin-bottom:3px}
+.fc{width:100%;padding:7px 9px;border:1px solid var(--bdr);border-radius:6px;font-size:13px;background:var(--inp);color:var(--txt);outline:none}
+.fc:focus{border-color:var(--p)}
+.fr{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fr3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;gap:5px;padding:6px 13px;border-radius:6px;font-size:12px;font-weight:500;cursor:pointer;border:none;transition:opacity .1s}
+.btn:hover{opacity:.85}
+.bp{background:var(--p);color:#fff}
+.bs{background:var(--ok);color:#fff}
+.bw{background:var(--warn);color:#fff}
+.bd{background:var(--err);color:#fff}
+.bg2{background:var(--bdr);color:var(--txt)}
+.btn-sm{padding:3px 9px;font-size:11px}
+/* TABLE */
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{padding:8px 10px;text-align:left;background:#f8fafc;font-weight:600;font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);border-bottom:2px solid var(--bdr)}
+td{padding:8px 10px;border-bottom:1px solid var(--bdr);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#f8fafc}
+/* BADGES */
+.badge{display:inline-block;padding:2px 7px;border-radius:999px;font-size:10px;font-weight:600}
+.b-blue{background:#dbeafe;color:#1d4ed8}
+.b-green{background:#dcfce7;color:#15803d}
+.b-orange{background:#fef3c7;color:#92400e}
+.b-red{background:#fee2e2;color:#b91c1c}
+.b-gray{background:#f1f5f9;color:#475569}
+.b-purple{background:#ede9fe;color:#6d28d9}
+/* MODAL */
+.mo{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:1000}
+.mb{background:#fff;border-radius:12px;width:90%;max-width:540px;max-height:90vh;overflow-y:auto;box-shadow:0 25px 50px rgba(0,0,0,.25)}
+.mb.wide{max-width:720px}
+.mh{padding:14px 18px;border-bottom:1px solid var(--bdr);display:flex;align-items:center;justify-content:space-between}
+.mh h3{font-size:14px;font-weight:600}
+.mclose{border:none;background:none;font-size:20px;cursor:pointer;color:var(--muted);line-height:1}
+.mbody{padding:18px}
+.mft{padding:11px 18px;border-top:1px solid var(--bdr);display:flex;justify-content:flex-end;gap:8px}
+/* STATS */
+.sg{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px;margin-bottom:20px}
+.stc{background:#fff;border-radius:10px;padding:14px;border:1px solid var(--bdr)}
+.stc .lbl{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px}
+.stc .val{font-size:22px;font-weight:700}
+.stc .sub{font-size:10px;color:var(--muted);margin-top:1px}
+/* ALERTS */
+.alt{padding:9px 12px;border-radius:7px;font-size:12px;margin-bottom:8px;display:flex;gap:7px;align-items:flex-start}
+.alt-r{background:#fee2e2;border:1px solid #fca5a5;color:#7f1d1d}
+.alt-o{background:#fef3c7;border:1px solid #fde68a;color:#78350f}
+.alt-b{background:#dbeafe;border:1px solid #93c5fd;color:#1e3a8a}
+.alt-g{background:#dcfce7;border:1px solid #86efac;color:#14532d}
+/* SEARCH */
+.sb2{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;align-items:center}
+.sb2 input,.sb2 select{flex:1;min-width:120px}
+/* TABS */
+.tabs{display:flex;border-bottom:2px solid var(--bdr);margin-bottom:14px}
+.tab{padding:7px 14px;border:none;background:none;cursor:pointer;font-size:12px;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-2px;transition:all .1s}
+.tab.active{color:var(--p);border-bottom-color:var(--p);font-weight:600}
+/* MISC */
+.hidden{display:none!important}
+.empty{text-align:center;padding:32px;color:var(--muted);font-size:13px}
+.tr{text-align:right}
+.tc{text-align:center}
+.fw{font-weight:600}
+.td{color:var(--err)}
+.tg{color:var(--ok)}
+.tm{color:var(--muted)}
+.gap{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.mt{margin-top:10px}
+.mb2{margin-bottom:8px}
+hr{border:none;border-top:1px solid var(--bdr);margin:10px 0}
+.venc-r td{background:#fee2e2}
+.venc-o td{background:#fef3c7}
+.venc-b td{background:#dbeafe}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media print{#sb,.topbar,.no-print{display:none!important}#main{margin-left:0}}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-screen">
+  <div class="lcard">
+    <h1>🌿 Sur Alimentos</h1>
+    <p>Sistema de Gestión v8.0 Beta</p>
+    <div class="fg"><label class="fl">Usuario</label><input id="li-u" class="fc" placeholder="admin" onkeydown="if(event.key==='Enter')doLogin()"></div>
+    <div class="fg"><label class="fl">Contraseña</label><input id="li-p" class="fc" type="password" placeholder="admin123" onkeydown="if(event.key==='Enter')doLogin()"></div>
+    <div id="li-err" style="color:var(--err);font-size:12px;margin-bottom:10px;min-height:16px"></div>
+    <button class="btn bp" style="width:100%;justify-content:center;padding:9px" onclick="doLogin()">Ingresar</button>
+    <div style="margin-top:14px;background:#f8fafc;border-radius:8px;padding:10px;font-size:11px;color:#475569">
+      <strong>Usuario por defecto:</strong> admin &nbsp;|&nbsp; <strong>Contraseña:</strong> admin123
+    </div>
+    <div style="text-align:center;margin-top:12px;display:flex;gap:8px;justify-content:center">
+      <button onclick="resetearSistema()" style="background:#dc2626;border:none;color:white;font-size:11px;cursor:pointer;padding:5px 12px;border-radius:6px">
+        🔄 Restablecer sistema
+      </button>
+      <button onclick="debugLogin()" style="background:#475569;border:none;color:white;font-size:11px;cursor:pointer;padding:5px 12px;border-radius:6px">
+        🔍 Ver datos guardados
+      </button>
+    </div>
+    <div id="li-debug" style="margin-top:10px;font-size:10px;color:#475569;display:none;word-break:break-all;background:#f1f5f9;padding:8px;border-radius:6px;max-height:120px;overflow-y:auto"></div>
+  </div>
+</div>
+
+<!-- SECTOR SELECTOR -->
+<div id="sector-screen" class="hidden" style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#1e293b,#0f172a)">
+  <div style="text-align:center;max-width:560px;width:90%">
+    <div style="color:white;font-size:24px;font-weight:700;margin-bottom:6px">🌿 Sur Alimentos</div>
+    <div id="sec-bienvenida" style="color:#94a3b8;font-size:14px;margin-bottom:40px"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+      <div onclick="elegirSector('local')" style="background:#fff;border-radius:16px;padding:36px 24px;cursor:pointer;transition:transform .15s;border:3px solid transparent" onmouseover="this.style.transform='scale(1.03)'" onmouseout="this.style.transform='none'">
+        <div style="font-size:48px;margin-bottom:12px">🛒</div>
+        <div style="font-size:20px;font-weight:700;color:#1e293b">Local</div>
+        <div style="font-size:12px;color:#64748b;margin-top:6px">Stock, ventas minoristas,<br>caja, etiquetas y más</div>
+      </div>
+      <div onclick="elegirSector('mayorista')" style="background:#fff;border-radius:16px;padding:36px 24px;cursor:pointer;transition:transform .15s;border:3px solid transparent" onmouseover="this.style.transform='scale(1.03)'" onmouseout="this.style.transform='none'">
+        <div style="font-size:48px;margin-bottom:12px">📦</div>
+        <div style="font-size:20px;font-weight:700;color:#1e293b">Mayorista</div>
+        <div style="font-size:12px;color:#64748b;margin-top:6px">Remitos, pedidos,<br>cuentas corrientes y más</div>
+      </div>
+    </div>
+    <button onclick="logout()" style="margin-top:24px;background:none;border:1px solid #475569;color:#94a3b8;padding:8px 20px;border-radius:8px;cursor:pointer;font-size:12px">← Volver al login</button>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app" class="hidden">
+  <!-- SIDEBAR -->
+  <nav id="sb">
+    <div class="sb-search">
+      <span class="si">🔍</span>
+      <input id="sb-q" placeholder="Buscar en todo el sistema…" oninput="sbSearch(this.value)" onblur="setTimeout(()=>hideSbRes(),200)" autocomplete="off">
+      <div id="sb-res" class="sb-search-res hidden"></div>
+    </div>
+    <div class="sb-hdr"><h2>🌿 Sur Alimentos</h2><p>Sistema v8.0 Beta</p></div>
+    <div class="sb-usr"><strong id="sb-nombre">—</strong><span id="sb-rol">—</span> · <span id="sb-suc-name">—</span></div>
+    <div class="sb-nav" id="sb-nav"></div>
+    <div class="sb-ft" style="display:flex;flex-direction:column;gap:6px">
+    <button class="btn-out" style="background:#334155;color:#94a3b8" onclick="cambiarSector()">⇄ Cambiar sector</button>
+    <button class="btn-out" onclick="logout()">⏻ Cerrar sesión</button>
+  </div>
+  </nav>
+  <!-- MAIN -->
+  <div id="main">
+    <div class="topbar"><h2 id="tb-title">Panel</h2><span id="tb-suc" class="badge b-blue"></span></div>
+    <div class="sc">
+      <div id="sec-panel" class="section"></div>
+      <div id="sec-deposito" class="section hidden"></div>
+      <div id="sec-mistock" class="section hidden"></div>
+      <div id="sec-otras" class="section hidden"></div>
+      <div id="sec-venc" class="section hidden"></div>
+      <div id="sec-precios" class="section hidden"></div>
+      <div id="sec-lista" class="section hidden"></div>
+      <div id="sec-etiq" class="section hidden"></div>
+      <div id="sec-facturas" class="section hidden"></div>
+      <div id="sec-prov" class="section hidden"></div>
+      <div id="sec-ccprov" class="section hidden"></div>
+      <div id="sec-vlocal" class="section hidden"></div>
+      <div id="sec-vmay" class="section hidden"></div>
+      <div id="sec-pedidos" class="section hidden"></div>
+      <div id="sec-ccclientes" class="section hidden"></div>
+      <div id="sec-sug" class="section hidden"></div>
+      <div id="sec-caja" class="section hidden"></div>
+      <div id="sec-gastos" class="section hidden"></div>
+      <div id="sec-ajuste" class="section hidden"></div>
+      <div id="sec-stats" class="section hidden"></div>
+      <div id="sec-rep" class="section hidden"></div>
+      <div id="sec-buscar" class="section hidden"></div>
+      <div id="sec-usuarios" class="section hidden"></div>
+      <div id="sec-sucursales" class="section hidden"></div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div id="modal-ov" class="mo hidden" onclick="if(event.target===this)closeModal()">
+  <div class="mb" id="modal-box">
+    <div class="mh"><h3 id="modal-title">—</h3><button class="mclose" onclick="closeModal()">×</button></div>
+    <div class="mbody" id="modal-body"></div>
+    <div class="mft" id="modal-ft">
+      <button class="btn bg2" onclick="closeModal()">Cancelar</button>
+      <button class="btn bp" id="modal-ok">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast-c" style="position:fixed;bottom:20px;right:20px;z-index:9999;display:flex;flex-direction:column;gap:8px"></div>
+
+<script>
+'use strict';
+// ─── STORAGE ───────────────────────────────────────────────
+const DB={
+  get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},
+  set(k,v){localStorage.setItem(k,JSON.stringify(v))},
+  arr(k){return DB.get(k)||[]},
+  obj(k){return DB.get(k)||{}},
+};
+const K={
+  dep:'g:dep2',stock:'g:stockSuc',prov:'g:prov',gas:'g:gas',
+  pr2:'g:pr2',ccp:'g:ccp',ccc:'g:ccc',vl:'g:vl',vm:'g:vm',
+  ped:'g:ped',fac:'g:fac',caja:'g:caja',trans:'g:trans2',
+  sug:'g:sug',usr:'g:usuarios',suc:'g:suc2',aj:'g:aj'
+};
+
+function initData(){
+  // Siempre garantizar que el admin principal exista
+  const usrs=DB.arr(K.usr);
+  if(!usrs.length){
+    DB.set(K.usr,[{id:'u1',nombre:'Administrador',usuario:'admin',pass:'admin123',rol:'admin',sucId:'s1'}]);
+  } else if(!usrs.find(u=>u.id==='u1')){
+    usrs.unshift({id:'u1',nombre:'Administrador',usuario:'admin',pass:'admin123',rol:'admin',sucId:'s1'});
+    DB.set(K.usr,usrs);
+  }
+  if(!DB.get(K.suc)||!DB.arr(K.suc).length) DB.set(K.suc,[{id:'s1',nombre:'Casa Central'}]);
+  [K.dep,K.prov,K.gas,K.pr2,K.ccp,K.ccc,K.vl,K.vm,K.ped,K.fac,K.caja,K.trans,K.sug,K.aj].forEach(k=>{if(!DB.get(k))DB.set(k,[])});
+  if(!DB.get(K.stock)) DB.set(K.stock,{});
+}
+
+// ─── AUTH ───────────────────────────────────────────────────
+let CU=null;
+function doLogin(){
+  const u=document.getElementById('li-u').value.trim();
+  const p=document.getElementById('li-p').value;
+  const found=(DB.arr(K.usr)).find(x=>x.usuario===u&&x.pass===p);
+  if(!found){document.getElementById('li-err').textContent='Usuario o contraseña incorrectos';return}
+  CU=found;
+  document.getElementById('li-err').textContent='';
+  document.getElementById('login-screen').classList.add('hidden');
+  // Mostrar selector de sector
+  document.getElementById('sector-screen').classList.remove('hidden');
+  document.getElementById('sec-bienvenida').textContent='Bienvenido/a, '+CU.nombre+'. ¿Con qué sector vas a trabajar?';
+}
+let MODO=null; // 'local' | 'mayorista'
+
+function logout(){
+  CU=null;MODO=null;
+  document.getElementById('app').classList.add('hidden');
+  document.getElementById('sector-screen').classList.add('hidden');
+  document.getElementById('login-screen').classList.remove('hidden');
+  document.getElementById('li-u').value='';
+  document.getElementById('li-p').value='';
+}
+
+function elegirSector(modo){
+  MODO=modo;
+  document.getElementById('sector-screen').classList.add('hidden');
+  document.getElementById('app').classList.remove('hidden');
+  document.getElementById('sb-nombre').textContent=CU.nombre;
+  document.getElementById('sb-rol').textContent=CU.rol==='admin'?'Admin':'Cajero';
+  const suc=getSuc(CU.sucId);
+  document.getElementById('sb-suc-name').textContent=suc.nombre||'—';
+  document.getElementById('tb-suc').textContent=suc.nombre||'—';
+  buildNav();
+  showSec('panel');
+}
+
+function cambiarSector(){
+  document.getElementById('app').classList.add('hidden');
+  document.getElementById('sector-screen').classList.remove('hidden');
+  document.getElementById('sec-bienvenida').textContent='Bienvenido/a, '+CU.nombre+'. ¿Con qué sector vas a trabajar?';
+}
+
+// ─── UTILS ─────────────────────────────────────────────────
+const CATS=['Fiambres','Bebidas','Almacén','Kiosco','Limpieza'];
+const DIAS=['Lu','Ma','Mi','Ju','Vi','Sa','Do'];
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function today(){return new Date().toISOString().slice(0,10)}
+function fmt(n){return '$'+(+n||0).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function fmtN(n,d=0){return(+n||0).toLocaleString('es-AR',{minimumFractionDigits:d,maximumFractionDigits:d})}
+function fmtDate(d){if(!d)return'—';const[y,m,dd]=d.split('-');return`${dd}/${m}/${y}`}
+function diasHasta(d){return Math.ceil((new Date(d)-new Date(today()))/86400000)}
+function isKg(c){return c==='Fiambres'}
+function getSuc(id){return(DB.arr(K.suc)).find(s=>s.id===id)||{}}
+function getProv(id){return(DB.arr(K.prov)).find(p=>p.id===id)||{}}
+function getCli(id){const cc=DB.arr(K.ccc);const e=cc.find(c=>c.clienteId===id);return e?e.nombre:'—'}
+function catsOpts(){return CATS.map(c=>`<option>${c}</option>`).join('')}
+function sucOpts(inc=''){return DB.arr(K.suc).map(s=>`<option value="${s.id}"${s.id===inc?' selected':''}>${s.nombre}</option>`).join('')}
+function provOpts(inc=''){return DB.arr(K.prov).map(p=>`<option value="${p.id}"${p.id===inc?' selected':''}>${p.nombre}</option>`).join('')}
+
+// ─── TOAST ─────────────────────────────────────────────────
+function toast(msg,type='ok'){
+  const c=document.getElementById('toast-c');
+  const t=document.createElement('div');
+  const bg={ok:'#16a34a',err:'#dc2626',warn:'#d97706',info:'#2563eb'}[type]||'#16a34a';
+  t.style.cssText=`background:${bg};color:#fff;padding:9px 14px;border-radius:8px;font-size:12px;font-weight:500;box-shadow:0 4px 12px rgba(0,0,0,.2);animation:fadeIn .2s;max-width:280px`;
+  t.textContent=msg;c.appendChild(t);setTimeout(()=>t.remove(),3000);
+}
+
+// ─── MODAL ─────────────────────────────────────────────────
+function openModal(title,html,onOk,okLabel='Guardar',wide=false){
+  document.getElementById('modal-title').textContent=title;
+  document.getElementById('modal-body').innerHTML=html;
+  document.getElementById('modal-ok').textContent=okLabel;
+  document.getElementById('modal-ok').onclick=onOk;
+  document.getElementById('modal-box').classList.toggle('wide',wide);
+  document.getElementById('modal-ov').classList.remove('hidden');
+}
+function closeModal(){document.getElementById('modal-ov').classList.add('hidden')}
+
+// ─── NAV ───────────────────────────────────────────────────
+const TITLES={
+  panel:'Panel Principal',deposito:'Depósito Central',mistock:'Mi Stock',
+  otras:'Ver Otras Sucursales',venc:'Vencimientos',precios:'Precios',
+  lista:'Lista de Precios',etiq:'Etiquetas de Precio',facturas:'Facturas de Compra',
+  prov:'Proveedores',ccprov:'CC Proveedores',vlocal:'Ventas Local',
+  vmay:'Ventas Mayorista',pedidos:'Pedidos de Reparto',ccclientes:'CC Clientes',
+  sug:'Productos Sugeridos',caja:'Caja Diaria',gastos:'Gastos',
+  ajuste:'Ajuste de Stock',stats:'Estadísticas',rep:'Reportes',
+  buscar:'Buscador',usuarios:'Usuarios',sucursales:'Sucursales'
+};
+// MÓDULOS POR MODO
+// Ambos: venc, lista, facturas, prov, ccprov, gastos, ajuste, stats, rep, buscar, usuarios
+// Local: mistock, otras, precios, etiq, vlocal, sug, caja, sucursales
+// Mayorista: vmay, pedidos, ccclientes
+// Depósito: siempre en ambos (admin)
+
+const NAV_DEF={
+  local:{
+    admin:[
+      {g:'INICIO',items:[{id:'panel',ic:'🏠',lbl:'Panel'}]},
+      {g:'VENTAS',items:[{id:'vlocal',ic:'🛒',lbl:'Ventas Local'},{id:'sug',ic:'💡',lbl:'Sugeridos por Clientes'},{id:'caja',ic:'💰',lbl:'Caja Diaria'}]},
+      {g:'INVENTARIO',items:[{id:'mistock',ic:'📦',lbl:'Mi Stock'},{id:'otras',ic:'👁',lbl:'Ver Otras Sucursales'},{id:'venc',ic:'⏰',lbl:'Vencimientos'},{id:'ajuste',ic:'⚖️',lbl:'Ajuste de Stock'}]},
+      {g:'PRECIOS',items:[{id:'precios',ic:'✏️',lbl:'Actualizar Precios'},{id:'lista',ic:'📋',lbl:'Lista de Precios'},{id:'etiq',ic:'🏷️',lbl:'Etiquetas'}]},
+      {g:'COMPRAS',items:[{id:'facturas',ic:'🧾',lbl:'Facturas de Compra'},{id:'prov',ic:'🚚',lbl:'Proveedores'},{id:'ccprov',ic:'💳',lbl:'CC Proveedores'}]},
+      {g:'ADMINISTRACIÓN',items:[{id:'gastos',ic:'💸',lbl:'Gastos'},{id:'stats',ic:'📊',lbl:'Estadísticas'},{id:'rep',ic:'📈',lbl:'Reportes'}]},
+      {g:'SISTEMA',items:[{id:'usuarios',ic:'👤',lbl:'Usuarios'},{id:'sucursales',ic:'🏪',lbl:'Sucursales'}]},
+    ],
+    cajero:[
+      {g:'INICIO',items:[{id:'panel',ic:'🏠',lbl:'Panel'}]},
+      {g:'VENTAS',items:[{id:'vlocal',ic:'🛒',lbl:'Ventas Local'},{id:'caja',ic:'💰',lbl:'Caja Diaria'}]},
+      {g:'INVENTARIO',items:[{id:'mistock',ic:'📦',lbl:'Mi Stock'},{id:'otras',ic:'👁',lbl:'Ver Otras Sucursales'},{id:'lista',ic:'📋',lbl:'Lista de Precios'}]},
+    ],
+  },
+  mayorista:{
+    admin:[
+      {g:'INICIO',items:[{id:'panel',ic:'🏠',lbl:'Panel'}]},
+      {g:'INVENTARIO',items:[{id:'venc',ic:'⏰',lbl:'Vencimientos'},{id:'ajuste',ic:'⚖️',lbl:'Ajuste de Stock'}]},
+      {g:'COMPRAS',items:[{id:'facturas',ic:'🧾',lbl:'Facturas de Compra'},{id:'prov',ic:'🚚',lbl:'Proveedores'},{id:'ccprov',ic:'💳',lbl:'CC Proveedores'}]},
+      {g:'VENTAS',items:[{id:'vmay',ic:'📦',lbl:'Ventas Mayorista'},{id:'pedidos',ic:'🛵',lbl:'Pedidos de Reparto'},{id:'ccclientes',ic:'👥',lbl:'CC Clientes'}]},
+      {g:'PRECIOS',items:[{id:'lista',ic:'📋',lbl:'Lista de Precios'}]},
+      {g:'ADMINISTRACIÓN',items:[{id:'gastos',ic:'💸',lbl:'Gastos'},{id:'stats',ic:'📊',lbl:'Estadísticas'},{id:'rep',ic:'📈',lbl:'Reportes'}]},
+      {g:'SISTEMA',items:[{id:'usuarios',ic:'👤',lbl:'Usuarios'}]},
+    ],
+    cajero:[
+      {g:'INICIO',items:[{id:'panel',ic:'🏠',lbl:'Panel'}]},
+      {g:'VENTAS',items:[{id:'vmay',ic:'📦',lbl:'Ventas Mayorista'},{id:'pedidos',ic:'🛵',lbl:'Pedidos de Reparto'},{id:'ccclientes',ic:'👥',lbl:'CC Clientes'}]},
+      {g:'PRECIOS',items:[{id:'lista',ic:'📋',lbl:'Lista de Precios'}]},
+    ],
+  },
+};
+
+function buildNav(){
+  const modo=MODO||'local';
+  const rol=CU.rol==='admin'?'admin':'cajero';
+  const nav=NAV_DEF[modo][rol];
+  // Badge de sector en sidebar header
+  const badge=modo==='local'
+    ?'<span style="display:inline-block;padding:2px 8px;background:#2563eb;color:#fff;border-radius:999px;font-size:9px;font-weight:700;margin-left:6px">LOCAL</span>'
+    :'<span style="display:inline-block;padding:2px 8px;background:#16a34a;color:#fff;border-radius:999px;font-size:9px;font-weight:700;margin-left:6px">MAYORISTA</span>';
+  document.querySelector('.sb-hdr h2').innerHTML='🌿 Sur Alimentos'+badge;
+  document.getElementById('sb-nav').innerHTML=nav.map(g=>`
+    <div class="ng-title">${g.g}</div>
+    ${g.items.map(it=>`<div class="ni" data-sec="${it.id}" onclick="showSec('${it.id}')"><span class="ic">${it.ic}</span>${it.lbl}</div>`).join('')}
+  `).join('');
+}
+function showSec(id){
+  document.querySelectorAll('.section').forEach(s=>s.classList.add('hidden'));
+  const s=document.getElementById('sec-'+id);
+  if(s)s.classList.remove('hidden');
+  document.querySelectorAll('.ni').forEach(n=>n.classList.remove('active'));
+  document.querySelectorAll(`.ni[data-sec="${id}"]`).forEach(n=>n.classList.add('active'));
+  document.getElementById('tb-title').textContent=TITLES[id]||id;
+  RENDERS[id]&&RENDERS[id]();
+}
+
+// ─── SIDEBAR SEARCH ────────────────────────────────────────
+function sbSearch(q){
+  const el=document.getElementById('sb-res');
+  q=q.trim().toLowerCase();
+  if(!q){el.classList.add('hidden');return}
+  const res=[];
+  DB.arr(K.dep).forEach(p=>{
+    if(p.nombre?.toLowerCase().includes(q)||p.cb?.toLowerCase().includes(q)||p.ci?.toLowerCase().includes(q))
+      res.push({tipo:'Depósito',nom:p.nombre,det:`${isKg(p.cat)?fmtN(p.qty,3)+'kg':fmtN(p.qty)+'u'} · Venc: ${fmtDate(p.fecVenc)}`});
+  });
+  const stock=DB.obj(K.stock);
+  DB.arr(K.suc).forEach(s=>{(stock[s.id]||[]).forEach(it=>{
+    if(it.nombre?.toLowerCase().includes(q))
+      res.push({tipo:s.nombre,nom:it.nombre,det:`${isKg(it.cat)?fmtN(it.qty,3)+'kg':fmtN(it.qty)+'u'} · L:${fmt(it.precioLocal)} M:${fmt(it.precioMay)}`});
+  })});
+  DB.arr(K.prov).forEach(p=>{
+    if(p.nombre?.toLowerCase().includes(q))res.push({tipo:'Proveedor',nom:p.nombre,det:`Canal: ${p.canal}`});
+  });
+  DB.arr(K.ccc).forEach(c2=>{
+    if(c2.nombre?.toLowerCase().includes(q)){
+      const s=(c2.movs||[]).reduce((a,m)=>a+(m.tipo==='venta'?(+m.monto||0):-(+m.monto||0)),0);
+      res.push({tipo:'Cliente',nom:c2.nombre,det:`Saldo: ${fmt(s)}`});
+    }
+  });
+  if(!res.length){
+    el.innerHTML='<div style="padding:10px 14px;color:#64748b;font-size:12px">Sin resultados</div>';
+  } else {
+    el.innerHTML=res.slice(0,12).map(r=>`
+      <div class="sr-item">
+        <div class="sr-tipo">${r.tipo}</div>
+        <div class="sr-nom">${r.nom}</div>
+        <div class="sr-det">${r.det}</div>
+      </div>`).join('');
+  }
+  el.classList.remove('hidden');
+}
+function hideSbRes(){
+  const el=document.getElementById('sb-res');
+  if(el)el.classList.add('hidden');
+}
+
+// ─── RENDERS MAP (filled below) ────────────────────────────
+const RENDERS={};
+</script>
+<script>
+// ─── PANEL ─────────────────────────────────────────────────
+RENDERS.panel=function(){
+  const dep=DB.arr(K.dep);const stock=DB.obj(K.stock);const prov=DB.arr(K.prov);
+  const vl=DB.arr(K.vl);const vm=DB.arr(K.vm);const ccp=DB.arr(K.ccp);
+  const t=today();
+  // ventas hoy
+  const ventasHoy=vl.filter(v=>v.fecha===t).reduce((a,v)=>a+(+v.monto||0),0);
+  const ventasMes=vl.filter(v=>v.fecha&&v.fecha.slice(0,7)===t.slice(0,7)).reduce((a,v)=>a+(+v.monto||0),0);
+  // vencimientos urgentes
+  const vencUrg=dep.filter(p=>p.fecVenc&&diasHasta(p.fecVenc)<=10).length;
+  // saldo CC proveedores
+  const saldoProv=ccp.reduce((a,m)=>a+(m.tipo==='compra'?(+m.monto||0):-(+m.monto||0)),0);
+  // alertas proveedores por dia
+  const dow=new Date().getDay();const dowIdx=dow===0?6:dow-1;
+  const diaStr=DIAS[dowIdx];
+  const notifProv=prov.filter(p=>{
+    const dias=p.dias||{};
+    return(dias.verde||[]).includes(diaStr)||(dias.azul||[]).includes(diaStr)||(dias.naranja||[]).includes(diaStr);
+  });
+  // stock bajo
+  const suc=DB.arr(K.suc);
+  let stockBajo=[];
+  suc.forEach(s=>{
+    const items=stock[s.id]||[];
+    items.forEach(it=>{if((+it.qty||0)<(+it.minimo||0)&&it.minimo)stockBajo.push({...it,sucNombre:s.nombre})});
+  });
+  document.getElementById('sec-panel').innerHTML=`
+    <div class="sg">
+      <div class="stc"><div class="lbl">Ventas hoy</div><div class="val tg">${fmt(ventasHoy)}</div></div>
+      <div class="stc"><div class="lbl">Ventas este mes</div><div class="val">${fmt(ventasMes)}</div></div>
+      <div class="stc"><div class="lbl">Venc. urgentes (≤10d)</div><div class="val td">${vencUrg}</div></div>
+      <div class="stc"><div class="lbl">Deuda total proveedores</div><div class="val td">${fmt(saldoProv)}</div></div>
+    </div>
+    ${notifProv.length?`<div class="card mb2"><div class="ch"><h3>📅 Actividad de hoy (${diaStr})</h3></div><div class="cb">
+      ${notifProv.map(p=>{
+        const dias=p.dias||{};
+        const tags=[];
+        if((dias.verde||[]).includes(diaStr))tags.push('<span class="badge b-green">Entrega</span>');
+        if((dias.azul||[]).includes(diaStr))tags.push('<span class="badge b-blue">Pedido</span>');
+        if((dias.naranja||[]).includes(diaStr))tags.push('<span class="badge b-orange">Pago</span>');
+        return`<div class="gap mb2"><strong>${p.nombre}</strong>${tags.join(' ')}</div>`;
+      }).join('')}
+    </div></div>`:''}
+    ${vencUrg?`<div class="alt alt-r">⚠️ Hay ${vencUrg} partida(s) con vencimiento en ≤10 días. <a href="#" onclick="showSec('venc');return false">Ver vencimientos →</a></div>`:''}
+    ${stockBajo.length?`<div class="alt alt-o">📉 ${stockBajo.length} producto(s) con stock bajo el mínimo.</div>`:''}
+    <div class="alt alt-b">ℹ️ Sistema Sur Alimentos v8.0 Beta. Todos los datos se guardan localmente en este navegador.</div>
+  `;
+};
+
+// ─── DEPÓSITO ──────────────────────────────────────────────
+RENDERS.deposito=function(){
+  const dep=DB.arr(K.dep);
+  const q=(document.getElementById('dep-q')||{}).value||'';
+  const catF=(document.getElementById('dep-cat')||{}).value||'';
+  const filtered=dep.filter(p=>{
+    const ok1=!q||p.nombre?.toLowerCase().includes(q.toLowerCase())||p.lote?.includes(q)||p.cb?.includes(q)||p.ci?.includes(q);
+    const ok2=!catF||p.cat===catF;
+    return ok1&&ok2;
+  });
+  document.getElementById('sec-deposito').innerHTML=`
+    <div class="card">
+      <div class="ch">
+        <h3>Partidas en depósito (${dep.length})</h3>
+        <button class="btn bp btn-sm" onclick="openDeposito()">+ Nueva partida</button>
+      </div>
+      <div class="cb">
+        <div class="sb2">
+          <input id="dep-q" class="fc" placeholder="Buscar nombre, lote, CB, CI…" oninput="RENDERS.deposito()" style="max-width:240px">
+          <select id="dep-cat" class="fc" onchange="RENDERS.deposito()" style="max-width:160px"><option value="">Todas las categorías</option>${catsOpts()}</select>
+        </div>
+        <div class="tw"><table><thead><tr>
+          <th>Producto</th><th>Cat.</th><th>Cantidad</th><th>Lote</th><th>Vencimiento</th><th>Proveedor</th><th>Acciones</th>
+        </tr></thead><tbody>
+        ${filtered.length?filtered.map(p=>{
+          const dh=p.fecVenc?diasHasta(p.fecVenc):999;
+          const rc=dh<=10?'venc-r':dh<=20?'venc-o':dh<=30?'venc-b':'';
+          return`<tr class="${rc}">
+            <td><div class="fw">${p.nombre}</div><div class="tm" style="font-size:10px">CB:${p.cb||'—'} CI:${p.ci||'—'}</div></td>
+            <td>${p.cat||'—'}</td>
+            <td>${isKg(p.cat)?fmtN(p.qty,3)+' kg':fmtN(p.qty)+' u'}</td>
+            <td>${p.lote||'—'}</td>
+            <td>${fmtDate(p.fecVenc)}${p.fecVenc?`<br><span class="badge ${dh<=10?'b-red':dh<=20?'b-orange':dh<=30?'b-blue':'b-gray'}" style="font-size:9px">${dh}d</span>`:''}</td>
+            <td>${getProv(p.provId).nombre||'—'}</td>
+            <td><div class="gap">
+              <button class="btn bg2 btn-sm" onclick="transferirDeposito('${p.id}')">→ Sucursal</button>
+              <button class="btn bw btn-sm" onclick="editDeposito('${p.id}')">✏️</button>
+              <button class="btn bd btn-sm" onclick="delDeposito('${p.id}')">🗑</button>
+            </div></td>
+          </tr>`;
+        }).join(''):`<tr><td colspan="7" class="empty">No hay partidas</td></tr>`}
+        </tbody></table></div>
+      </div>
+    </div>
+  `;
+};
+function openDeposito(id){
+  const dep=DB.arr(K.dep);const p=id?dep.find(x=>x.id===id):{};
+  openModal(id?'Editar partida':'Nueva partida',`
+    <div class="fr"><div class="fg"><label class="fl">Nombre del producto *</label><input id="m-nom" class="fc" value="${p.nombre||''}"></div>
+    <div class="fg"><label class="fl">Categoría *</label><select id="m-cat" class="fc">${CATS.map(c=>`<option${p.cat===c?' selected':''}>${c}</option>`).join('')}</select></div></div>
+    <div class="fr3">
+      <div class="fg"><label class="fl">Cantidad *</label><input id="m-qty" class="fc" type="number" step="0.001" value="${p.qty||''}"></div>
+      <div class="fg"><label class="fl">N° Lote</label><input id="m-lote" class="fc" value="${p.lote||''}"></div>
+      <div class="fg"><label class="fl">Vencimiento</label><input id="m-venc" class="fc" type="date" value="${p.fecVenc||''}"></div>
+    </div>
+    <div class="fr">
+      <div class="fg"><label class="fl">Código de barras</label><input id="m-cb" class="fc" value="${p.cb||''}"></div>
+      <div class="fg"><label class="fl">Código interno</label><input id="m-ci" class="fc" value="${p.ci||''}"></div>
+    </div>
+    <div class="fg"><label class="fl">Proveedor</label><select id="m-prov" class="fc"><option value="">Sin proveedor</option>${provOpts(p.provId)}</select></div>
+    <div class="fg"><label class="fl">Precio costo</label><input id="m-costo" class="fc" type="number" step="0.01" value="${p.costo||''}"></div>
+  `,()=>{
+    const nom=document.getElementById('m-nom').value.trim();
+    const qty=parseFloat(document.getElementById('m-qty').value);
+    if(!nom||isNaN(qty)){toast('Nombre y cantidad son obligatorios','err');return}
+    const obj={
+      id:id||uid(),nombre:nom,cat:document.getElementById('m-cat').value,
+      qty,lote:document.getElementById('m-lote').value,
+      fecVenc:document.getElementById('m-venc').value,
+      cb:document.getElementById('m-cb').value,ci:document.getElementById('m-ci').value,
+      provId:document.getElementById('m-prov').value,
+      costo:parseFloat(document.getElementById('m-costo').value)||0,
+      fecha:today()
+    };
+    if(id){const arr=DB.arr(K.dep);const i=arr.findIndex(x=>x.id===id);arr[i]=obj;DB.set(K.dep,arr)}
+    else{const arr=DB.arr(K.dep);arr.push(obj);DB.set(K.dep,arr)}
+    closeModal();RENDERS.deposito();toast(id?'Partida actualizada':'Partida agregada');
+  });
+}
+function editDeposito(id){openDeposito(id)}
+function delDeposito(id){
+  if(!confirm('¿Eliminar esta partida?'))return;
+  DB.set(K.dep,DB.arr(K.dep).filter(x=>x.id!==id));
+  RENDERS.deposito();toast('Eliminado','err');
+}
+function transferirDeposito(id){
+  const p=DB.arr(K.dep).find(x=>x.id===id);if(!p)return;
+  openModal('Transferir al sucursal',`
+    <p class="mb2">Producto: <strong>${p.nombre}</strong> — Stock: ${isKg(p.cat)?fmtN(p.qty,3)+' kg':fmtN(p.qty)+' u'}</p>
+    <div class="fg"><label class="fl">Sucursal destino *</label><select id="m-suc" class="fc">${sucOpts()}</select></div>
+    <div class="fg"><label class="fl">Cantidad a transferir *</label><input id="m-tqty" class="fc" type="number" step="0.001" max="${p.qty}" value="${p.qty}"></div>
+    <div class="fg"><label class="fl">Precio local en destino</label><input id="m-pl" class="fc" type="number" step="0.01" value="0"></div>
+    <div class="fg"><label class="fl">Precio mayorista en destino</label><input id="m-pm" class="fc" type="number" step="0.01" value="0"></div>
+  `,()=>{
+    const qty=parseFloat(document.getElementById('m-tqty').value);
+    const sucId=document.getElementById('m-suc').value;
+    if(!qty||qty>p.qty){toast('Cantidad inválida','err');return}
+    // descontar depósito
+    const dep=DB.arr(K.dep);const i=dep.findIndex(x=>x.id===id);
+    dep[i].qty=+(p.qty-qty).toFixed(3);
+    if(dep[i].qty<=0)dep.splice(i,1);
+    DB.set(K.dep,dep);
+    // agregar a stock sucursal
+    const stock=DB.obj(K.stock);
+    if(!stock[sucId])stock[sucId]=[];
+    const ex=stock[sucId].find(s=>s.nombre===p.nombre&&s.cat===p.cat);
+    if(ex){ex.qty=+(ex.qty+qty).toFixed(3)}
+    else stock[sucId].push({id:uid(),nombre:p.nombre,cat:p.cat,qty,
+      precioLocal:parseFloat(document.getElementById('m-pl').value)||0,
+      precioMay:parseFloat(document.getElementById('m-pm').value)||0,
+      cb:p.cb,ci:p.ci});
+    DB.set(K.stock,stock);
+    // registrar transferencia
+    const trans=DB.arr(K.trans);
+    trans.push({id:uid(),prodId:id,nombre:p.nombre,qty,sucId,fecha:today(),usuario:CU.nombre});
+    DB.set(K.trans,trans);
+    closeModal();RENDERS.deposito();toast('Transferencia realizada');
+  });
+}
+</script>
+<script>
+// ─── MI STOCK ──────────────────────────────────────────────
+RENDERS.mistock=function(){
+  const stock=DB.obj(K.stock);
+  const items=stock[CU.sucId]||[];
+  const q=(document.getElementById('ms-q')||{}).value||'';
+  const catF=(document.getElementById('ms-cat')||{}).value||'';
+  const filtered=items.filter(it=>{
+    const ok1=!q||it.nombre?.toLowerCase().includes(q.toLowerCase());
+    const ok2=!catF||it.cat===catF;
+    return ok1&&ok2;
+  });
+  document.getElementById('sec-mistock').innerHTML=`
+    <div class="card">
+      <div class="ch"><h3>Mi Stock — ${getSuc(CU.sucId).nombre||'—'} (${items.length} productos)</h3>
+        <button class="btn bp btn-sm" onclick="openMiStock()">+ Agregar producto</button></div>
+      <div class="cb">
+        <div class="sb2">
+          <input id="ms-q" class="fc" placeholder="Buscar…" oninput="RENDERS.mistock()" style="max-width:200px">
+          <select id="ms-cat" class="fc" onchange="RENDERS.mistock()" style="max-width:160px"><option value="">Todas</option>${catsOpts()}</select>
+        </div>
+        <div class="tw"><table><thead><tr>
+          <th>Producto</th><th>Categoría</th><th>Stock</th><th>P. Local</th><th>P. Mayor.</th><th>Mínimo</th><th>Acciones</th>
+        </tr></thead><tbody>
+        ${filtered.length?filtered.map(it=>`<tr>
+          <td class="fw">${it.nombre}</td><td>${it.cat||'—'}</td>
+          <td>${isKg(it.cat)?fmtN(it.qty,3)+' kg':fmtN(it.qty)+' u'}
+            ${it.minimo&&(+it.qty<+it.minimo)?'<span class="badge b-red" style="margin-left:4px">Bajo</span>':''}
+          </td>
+          <td>${fmt(it.precioLocal)}</td><td>${fmt(it.precioMay)}</td>
+          <td>${it.minimo||'—'}</td>
+          <td><div class="gap">
+            <button class="btn bg2 btn-sm" onclick="editMiStock('${it.id}')">✏️</button>
+            <button class="btn bd btn-sm" onclick="delMiStock('${it.id}')">🗑</button>
+          </div></td>
+        </tr>`).join(''):`<tr><td colspan="7" class="empty">No hay productos en tu stock</td></tr>`}
+        </tbody></table></div>
+      </div>
+    </div>
+  `;
+};
+function openMiStock(id){
+  const stock=DB.obj(K.stock);const items=stock[CU.sucId]||[];
+  const it=id?items.find(x=>x.id===id):{};
+  openModal(id?'Editar producto':'Agregar producto al stock',`
+    <div class="fr"><div class="fg"><label class="fl">Nombre *</label><input id="m-nom" class="fc" value="${it.nombre||''}"></div>
+    <div class="fg"><label class="fl">Categoría *</label><select id="m-cat" class="fc">${CATS.map(c=>`<option${it.cat===c?' selected':''}>${c}</option>`).join('')}</select></div></div>
+    <div class="fr3">
+      <div class="fg"><label class="fl">Cantidad *</label><input id="m-qty" class="fc" type="number" step="0.001" value="${it.qty||''}"></div>
+      <div class="fg"><label class="fl">P. Local</label><input id="m-pl" class="fc" type="number" step="0.01" value="${it.precioLocal||''}"></div>
+      <div class="fg"><label class="fl">P. Mayorista</label><input id="m-pm" class="fc" type="number" step="0.01" value="${it.precioMay||''}"></div>
+    </div>
+    <div class="fr">
+      <div class="fg"><label class="fl">Stock mínimo</label><input id="m-min" class="fc" type="number" step="0.001" value="${it.minimo||''}"></div>
+      <div class="fg"><label class="fl">Código de barras</label><input id="m-cb" class="fc" value="${it.cb||''}"></div>
+    </div>
+  `,()=>{
+    const nom=document.getElementById('m-nom').value.trim();
+    const qty=parseFloat(document.getElementById('m-qty').value);
+    if(!nom||isNaN(qty)){toast('Nombre y cantidad son obligatorios','err');return}
+    const obj={id:id||uid(),nombre:nom,cat:document.getElementById('m-cat').value,qty,
+      precioLocal:parseFloat(document.getElementById('m-pl').value)||0,
+      precioMay:parseFloat(document.getElementById('m-pm').value)||0,
+      minimo:parseFloat(document.getElementById('m-min').value)||0,
+      cb:document.getElementById('m-cb').value};
+    const s=DB.obj(K.stock);if(!s[CU.sucId])s[CU.sucId]=[];
+    if(id){const i=s[CU.sucId].findIndex(x=>x.id===id);s[CU.sucId][i]=obj}
+    else s[CU.sucId].push(obj);
+    DB.set(K.stock,s);closeModal();RENDERS.mistock();toast('Guardado');
+  });
+}
+function editMiStock(id){openMiStock(id)}
+function delMiStock(id){
+  if(!confirm('¿Eliminar este producto?'))return;
+  const s=DB.obj(K.stock);s[CU.sucId]=(s[CU.sucId]||[]).filter(x=>x.id!==id);
+  DB.set(K.stock,s);RENDERS.mistock();toast('Eliminado','err');
+}
+
+// ─── OTRAS SUCURSALES ───────────────────────────────────────
+RENDERS.otras=function(){
+  const sucs=DB.arr(K.suc).filter(s=>s.id!==CU.sucId);
+  const selId=(document.getElementById('otras-sel')||{}).value||sucs[0]?.id||'';
+  const stock=DB.obj(K.stock);const items=stock[selId]||[];
+  document.getElementById('sec-otras').innerHTML=`
+    <div class="card"><div class="ch"><h3>Ver stock de otra sucursal</h3></div><div class="cb">
+      <div class="fg"><label class="fl">Sucursal</label>
+        <select id="otras-sel" class="fc" onchange="RENDERS.otras()" style="max-width:240px">
+          ${sucs.map(s=>`<option value="${s.id}"${s.id===selId?' selected':''}>${s.nombre}</option>`).join('')}
+        </select>
+      </div>
+      <div class="tw"><table><thead><tr><th>Producto</th><th>Categoría</th><th>Stock</th><th>P. Local</th><th>P. Mayor.</th></tr></thead><tbody>
+      ${items.length?items.map(it=>`<tr>
+        <td class="fw">${it.nombre}</td><td>${it.cat||'—'}</td>
+        <td>${isKg(it.cat)?fmtN(it.qty,3)+' kg':fmtN(it.qty)+' u'}</td>
+        <td>${fmt(it.precioLocal)}</td><td>${fmt(it.precioMay)}</td>
+      </tr>`).join(''):`<tr><td colspan="5" class="empty">Sin stock registrado</td></tr>`}
+      </tbody></table></div>
+    </div></div>
+  `;
+};
+
+// ─── VENCIMIENTOS ───────────────────────────────────────────
+RENDERS.venc=function(){
+  const dep=DB.arr(K.dep);const t=today();
+  const grupos={venc:[],d10:[],d20:[],d30:[],ok:[]};
+  dep.filter(p=>p.fecVenc).forEach(p=>{
+    const d=diasHasta(p.fecVenc);
+    if(d<0)grupos.venc.push({...p,d});
+    else if(d<=10)grupos.d10.push({...p,d});
+    else if(d<=20)grupos.d20.push({...p,d});
+    else if(d<=30)grupos.d30.push({...p,d});
+    else grupos.ok.push({...p,d});
+  });
+  function tabla(arr,cls){
+    if(!arr.length)return'<p class="empty">Sin partidas</p>';
+    return`<div class="tw"><table><thead><tr><th>Producto</th><th>Cant.</th><th>Lote</th><th>Vencimiento</th><th>Días</th></tr></thead><tbody>
+      ${arr.map(p=>`<tr class="${cls}"><td class="fw">${p.nombre}</td>
+        <td>${isKg(p.cat)?fmtN(p.qty,3)+' kg':fmtN(p.qty)+' u'}</td>
+        <td>${p.lote||'—'}</td><td>${fmtDate(p.fecVenc)}</td>
+        <td>${p.d<0?'VENCIDO':p.d+' días'}</td>
+      </tr>`).join('')}
+    </tbody></table></div>`;
+  }
+  document.getElementById('sec-venc').innerHTML=`
+    ${grupos.venc.length?`<div class="card"><div class="ch" style="background:#fee2e2"><h3>❌ VENCIDOS (${grupos.venc.length})</h3></div><div class="cb">${tabla(grupos.venc,'venc-r')}</div></div>`:''}
+    <div class="card"><div class="ch" style="background:#fee2e2"><h3>🔴 Vencen en ≤10 días (${grupos.d10.length})</h3></div><div class="cb">${tabla(grupos.d10,'venc-r')}</div></div>
+    <div class="card"><div class="ch" style="background:#fef3c7"><h3>🟠 Vencen en 11-20 días (${grupos.d20.length})</h3></div><div class="cb">${tabla(grupos.d20,'venc-o')}</div></div>
+    <div class="card"><div class="ch" style="background:#dbeafe"><h3>🔵 Vencen en 21-30 días (${grupos.d30.length})</h3></div><div class="cb">${tabla(grupos.d30,'venc-b')}</div></div>
+    ${grupos.ok.length?`<div class="card"><div class="ch"><h3>✅ Más de 30 días (${grupos.ok.length})</h3></div><div class="cb">${tabla(grupos.ok,'')}</div></div>`:''}
+  `;
+};
+
+// ─── PRECIOS ───────────────────────────────────────────────
+RENDERS.precios=function(){
+  const stock=DB.obj(K.stock);const items=stock[CU.sucId]||[];
+  document.getElementById('sec-precios').innerHTML=`
+    <div class="card"><div class="ch"><h3>Actualizar precios — ${getSuc(CU.sucId).nombre}</h3></div><div class="cb">
+      <div class="tw"><table><thead><tr><th>Producto</th><th>Categoría</th><th>P. Local actual</th><th>P. Mayor. actual</th><th>Nuevo P. Local</th><th>Nuevo P. Mayor.</th></tr></thead><tbody>
+      ${items.map(it=>`<tr>
+        <td class="fw">${it.nombre}</td><td>${it.cat||'—'}</td>
+        <td>${fmt(it.precioLocal)}</td><td>${fmt(it.precioMay)}</td>
+        <td><input class="fc" type="number" step="0.01" id="pl-${it.id}" value="${it.precioLocal||0}" style="width:100px"></td>
+        <td><input class="fc" type="number" step="0.01" id="pm-${it.id}" value="${it.precioMay||0}" style="width:100px"></td>
+      </tr>`).join('')}
+      </tbody></table></div>
+      <div class="mt"><button class="btn bs" onclick="guardarPrecios()">💾 Guardar todos los precios</button></div>
+    </div></div>
+  `;
+};
+function guardarPrecios(){
+  const stock=DB.obj(K.stock);const items=stock[CU.sucId]||[];
+  const hist=DB.arr(K.pr2);
+  items.forEach(it=>{
+    const npl=parseFloat(document.getElementById('pl-'+it.id)?.value)||0;
+    const npm=parseFloat(document.getElementById('pm-'+it.id)?.value)||0;
+    if(npl!==it.precioLocal||npm!==it.precioMay){
+      hist.push({id:uid(),prod:it.nombre,sucId:CU.sucId,fecha:today(),
+        antLocal:it.precioLocal,antMay:it.precioMay,newLocal:npl,newMay:npm,usuario:CU.nombre});
+      it.precioLocal=npl;it.precioMay=npm;
+    }
+  });
+  DB.set(K.stock,stock);DB.set(K.pr2,hist);toast('Precios actualizados');
+}
+
+// ─── LISTA DE PRECIOS ──────────────────────────────────────
+RENDERS.lista=function(){
+  const sucF=(document.getElementById('lp-suc')||{}).value||CU.sucId;
+  const canalF=(document.getElementById('lp-canal')||{}).value||'';
+  const catF=(document.getElementById('lp-cat')||{}).value||'';
+  const stock=DB.obj(K.stock);const items=(stock[sucF]||[]).filter(it=>{
+    const ok2=!catF||it.cat===catF;
+    return ok2;
+  });
+  const showLocal=!canalF||canalF==='local';
+  const showMay=!canalF||canalF==='mayorista';
+  document.getElementById('sec-lista').innerHTML=`
+    <div class="card"><div class="ch"><h3>Lista de precios</h3>
+      <button class="btn bg2 btn-sm no-print" onclick="window.print()">🖨️ Imprimir</button>
+    </div><div class="cb">
+      <div class="sb2 no-print">
+        <select id="lp-suc" class="fc" onchange="RENDERS.lista()" style="max-width:180px">${sucOpts(sucF)}</select>
+        <select id="lp-canal" class="fc" onchange="RENDERS.lista()" style="max-width:130px">
+          <option value="">Ambos canales</option><option value="local">Solo Local</option><option value="mayorista">Solo Mayorista</option>
+        </select>
+        <select id="lp-cat" class="fc" onchange="RENDERS.lista()" style="max-width:150px"><option value="">Todas</option>${catsOpts()}</select>
+      </div>
+      <h3 style="margin-bottom:8px;text-align:center">🌿 SUR ALIMENTOS — ${getSuc(sucF).nombre||'—'}</h3>
+      <div class="tw"><table><thead><tr><th>Producto</th><th>Categoría</th>${showLocal?'<th>P. Local</th>':''}${showMay?'<th>P. Mayorista</th>':''}</tr></thead><tbody>
+      ${items.map(it=>`<tr><td class="fw">${it.nombre}</td><td>${it.cat||'—'}</td>
+        ${showLocal?`<td>${fmt(it.precioLocal)}</td>`:''}
+        ${showMay?`<td>${fmt(it.precioMay)}</td>`:''}
+      </tr>`).join('')}
+      </tbody></table></div>
+    </div></div>
+  `;
+};
+
+// ─── ETIQUETAS ─────────────────────────────────────────────
+RENDERS.etiq=function(){
+  const sucF=(document.getElementById('eq-suc')||{}).value||CU.sucId;
+  const catF=(document.getElementById('eq-cat')||{}).value||'';
+  const canalF=(document.getElementById('eq-canal')||{}).value||'local';
+  const tamF=(document.getElementById('eq-tam')||{}).value||'chica';
+  const stock=DB.obj(K.stock);
+  const items=(stock[sucF]||[]).filter(it=>!catF||it.cat===catF);
+  const w=tamF==='chica'?'140px':'240px';const h=tamF==='chica'?'80px':'150px';
+  const fs=tamF==='chica'?'11px':'14px';const fsp=tamF==='chica'?'18px':'26px';
+  document.getElementById('sec-etiq').innerHTML=`
+    <div class="card no-print"><div class="ch"><h3>Etiquetas de precio</h3>
+      <button class="btn bg2 btn-sm" onclick="window.print()">🖨️ Imprimir</button>
+    </div><div class="cb">
+      <div class="sb2">
+        <select id="eq-suc" class="fc" onchange="RENDERS.etiq()" style="max-width:180px">${sucOpts(sucF)}</select>
+        <select id="eq-cat" class="fc" onchange="RENDERS.etiq()" style="max-width:150px"><option value="">Todas</option>${catsOpts()}</select>
+        <select id="eq-canal" class="fc" onchange="RENDERS.etiq()" style="max-width:130px"><option value="local">Local</option><option value="mayorista">Mayorista</option></select>
+        <select id="eq-tam" class="fc" onchange="RENDERS.etiq()" style="max-width:130px"><option value="chica">Chica (5×3cm)</option><option value="mediana">Mediana (10×6cm)</option></select>
+      </div>
+    </div></div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;padding:10px">
+      ${items.map(it=>`
+        <div style="width:${w};height:${h};border:2px solid #1e293b;border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6px;background:#fff;page-break-inside:avoid">
+          <div style="font-size:9px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.05em">SUR ALIMENTOS</div>
+          <div style="font-size:${fs};font-weight:700;text-align:center;margin:2px 0">${it.nombre}</div>
+          <div style="font-size:${fsp};font-weight:900;color:#1e293b">${fmt(canalF==='local'?it.precioLocal:it.precioMay)}</div>
+          <div style="font-size:9px;padding:1px 6px;border-radius:999px;background:${canalF==='local'?'#dbeafe':'#dcfce7'};color:${canalF==='local'?'#1d4ed8':'#15803d'};font-weight:600">${canalF==='local'?'LOCAL':'MAYORISTA'}</div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+};
+</script>
+<script>
+// ─── PROVEEDORES ───────────────────────────────────────────
+RENDERS.prov=function(){
+  const provs=DB.arr(K.prov);
+  document.getElementById('sec-prov').innerHTML=`
+    <div class="card"><div class="ch"><h3>Proveedores (${provs.length})</h3>
+      <button class="btn bp btn-sm" onclick="openProv()">+ Nuevo proveedor</button>
+    </div><div class="cb">
+      <div class="tw"><table><thead><tr>
+        <th>Nombre</th><th>Canal</th><th>% Local</th><th>% Mayor.</th><th>CC</th><th>Acciones</th>
+      </tr></thead><tbody>
+      ${provs.length?provs.map(p=>{
+        const cc=DB.arr(K.ccp).filter(m=>m.provId===p.id);
+        const saldo=cc.reduce((a,m)=>a+(m.tipo==='compra'?(+m.monto||0):-(+m.monto||0)),0);
+        return`<tr>
+          <td><div class="fw">${p.nombre}</div><div class="tm" style="font-size:10px">${p.obs||''}</div></td>
+          <td><span class="badge ${p.canal==='local'?'b-blue':p.canal==='mayorista'?'b-green':'b-purple'}">${p.canal||'—'}</span></td>
+          <td>${p.pctLocal||0}%</td><td>${p.pctMay||0}%</td>
+          <td class="${saldo>0?'td':''}">${fmt(saldo)}</td>
+          <td><div class="gap">
+            <button class="btn bg2 btn-sm" onclick="editProv('${p.id}')">✏️</button>
+            <button class="btn bd btn-sm" onclick="delProv('${p.id}')">🗑</button>
+          </div></td>
+        </tr>`;
+      }).join(''):`<tr><td colspan="6" class="empty">No hay proveedores</td></tr>`}
+      </tbody></table></div>
+    </div></div>
+  `;
+};
+function openProv(id){
+  const provs=DB.arr(K.prov);const p=id?provs.find(x=>x.id===id):{};
+  const dias=p.dias||{};
+  const mkDias=(color,label)=>`
+    <div class="fg"><label class="fl">${label}</label>
+    <div style="display:flex;gap:4px;flex-wrap:wrap">
+      ${DIAS.map(d=>`<button type="button" id="d-${color}-${d}"
+        style="width:30px;height:30px;border:2px solid #e2e8f0;border-radius:6px;font-size:10px;font-weight:700;cursor:pointer;background:${(dias[color]||[]).includes(d)?color==='verde'?'#16a34a':color==='azul'?'#2563eb':'#d97706':'#fff'};color:${(dias[color]||[]).includes(d)?'#fff':'#1e293b'}"
+        onclick="toggleDia('${color}','${d}')">${d}</button>`).join('')}
+    </div></div>`;
+  openModal(id?'Editar proveedor':'Nuevo proveedor',`
+    <div class="fr"><div class="fg"><label class="fl">Nombre *</label><input id="m-nom" class="fc" value="${p.nombre||''}"></div>
+    <div class="fg"><label class="fl">Canal</label><select id="m-canal" class="fc">
+      <option${p.canal==='local'?' selected':''}>local</option>
+      <option${p.canal==='mayorista'?' selected':''}>mayorista</option>
+      <option${p.canal==='ambos'?' selected':''}>ambos</option>
+    </select></div></div>
+    <div class="fr"><div class="fg"><label class="fl">% Ganancia Local</label><input id="m-pl" class="fc" type="number" step="0.1" value="${p.pctLocal||0}"></div>
+    <div class="fg"><label class="fl">% Ganancia Mayorista</label><input id="m-pm" class="fc" type="number" step="0.1" value="${p.pctMay||0}"></div></div>
+    ${mkDias('verde','🟢 Días de entrega')}
+    ${mkDias('azul','🔵 Días de pedido')}
+    ${mkDias('naranja','🟠 Días de pago')}
+    <div class="fg"><label class="fl">Observaciones</label><textarea id="m-obs" class="fc" rows="2">${p.obs||''}</textarea></div>
+  `,()=>{
+    const nom=document.getElementById('m-nom').value.trim();
+    if(!nom){toast('Nombre obligatorio','err');return}
+    const dias2={};
+    ['verde','azul','naranja'].forEach(c=>{
+      dias2[c]=DIAS.filter(d=>document.getElementById(`d-${c}-${d}`)?.style.background!=='rgb(255, 255, 255)'&&document.getElementById(`d-${c}-${d}`)?.style.background!=='');
+    });
+    const obj={id:id||uid(),nombre:nom,canal:document.getElementById('m-canal').value,
+      pctLocal:parseFloat(document.getElementById('m-pl').value)||0,
+      pctMay:parseFloat(document.getElementById('m-pm').value)||0,
+      dias:dias2,obs:document.getElementById('m-obs').value};
+    if(id){const arr=DB.arr(K.prov);const i=arr.findIndex(x=>x.id===id);arr[i]=obj;DB.set(K.prov,arr)}
+    else{const arr=DB.arr(K.prov);arr.push(obj);DB.set(K.prov,arr)}
+    closeModal();RENDERS.prov();toast('Guardado');
+  });
+}
+function toggleDia(color,dia){
+  const btn=document.getElementById(`d-${color}-${dia}`);if(!btn)return;
+  const colors={verde:'#16a34a',azul:'#2563eb',naranja:'#d97706'};
+  if(btn.style.background===colors[color]){btn.style.background='#fff';btn.style.color='#1e293b'}
+  else{btn.style.background=colors[color];btn.style.color='#fff'}
+}
+function editProv(id){openProv(id)}
+function delProv(id){
+  if(!confirm('¿Eliminar proveedor?'))return;
+  DB.set(K.prov,DB.arr(K.prov).filter(x=>x.id!==id));
+  RENDERS.prov();toast('Eliminado','err');
+}
+
+// ─── FACTURAS DE COMPRA ────────────────────────────────────
+RENDERS.facturas=function(){
+  const facs=DB.arr(K.fac);
+  document.getElementById('sec-facturas').innerHTML=`
+    <div class="card"><div class="ch"><h3>Facturas de compra (${facs.length})</h3>
+      <button class="btn bp btn-sm" onclick="openFactura()">+ Nueva factura</button>
+    </div><div class="cb">
+      <div class="tw"><table><thead><tr>
+        <th>Fecha</th><th>Proveedor</th><th>N° Factura</th><th>Monto</th><th>IVA</th><th>Total</th><th>Acciones</th>
+      </tr></thead><tbody>
+      ${facs.length?facs.slice().reverse().map(f=>`<tr>
+        <td>${fmtDate(f.fecha)}</td>
+        <td>${getProv(f.provId).nombre||'—'}</td>
+        <td>${f.nro||'—'}</td>
+        <td>${fmt(f.monto)}</td>
+        <td>${f.iva||0}%</td>
+        <td class="fw">${fmt((+f.monto||0)*(1+(+f.iva||0)/100))}</td>
+        <td><button class="btn bd btn-sm" onclick="delFactura('${f.id}')">🗑</button></td>
+      </tr>`).join(''):`<tr><td colspan="7" class="empty">No hay facturas</td></tr>`}
+      </tbody></table></div>
+    </div></div>
+  `;
+};
+function openFactura(){
+  openModal('Nueva factura de compra',`
+    <div class="fr"><div class="fg"><label class="fl">Proveedor *</label><select id="m-prov" class="fc"><option value="">— seleccionar —</option>${provOpts()}</select></div>
+    <div class="fg"><label class="fl">N° Factura</label><input id="m-nro" class="fc" placeholder="0001-00012345"></div></div>
+    <div class="fr3">
+      <div class="fg"><label class="fl">Fecha</label><input id="m-fec" class="fc" type="date" value="${today()}"></div>
+      <div class="fg"><label class="fl">Monto neto *</label><input id="m-mon" class="fc" type="number" step="0.01" oninput="calcFac()"></div>
+      <div class="fg"><label class="fl">IVA %</label><input id="m-iva" class="fc" type="number" value="21" oninput="calcFac()"></div>
+    </div>
+    <div id="fac-res" class="alt alt-b" style="font-size:13px">Total: —</div>
+    <div class="fg mt"><label class="fl">Observaciones</label><textarea id="m-obs" class="fc" rows="2"></textarea></div>
+    <hr>
+    <div class="fg"><label class="fl">Registrar en CC proveedor</label>
+      <select id="m-cc" class="fc"><option value="1">Sí, agregar deuda</option><option value="0">No</option></select>
+    </div>
+  `,()=>{
+    const provId=document.getElementById('m-prov').value;
+    const monto=parseFloat(document.getElementById('m-mon').value);
+    if(!provId||isNaN(monto)){toast('Proveedor y monto son obligatorios','err');return}
+    const iva=parseFloat(document.getElementById('m-iva').value)||0;
+    const total=monto*(1+iva/100);
+    const obj={id:uid(),provId,nro:document.getElementById('m-nro').value,
+      fecha:document.getElementById('m-fec').value,monto,iva,total,
+      obs:document.getElementById('m-obs').value};
+    const arr=DB.arr(K.fac);arr.push(obj);DB.set(K.fac,arr);
+    if(document.getElementById('m-cc').value==='1'){
+      const ccp=DB.arr(K.ccp);
+      ccp.push({id:uid(),provId,tipo:'compra',monto:total,fecha:obj.fecha,desc:`Factura ${obj.nro||obj.id}`});
+      DB.set(K.ccp,ccp);
+    }
+    closeModal();RENDERS.facturas();toast('Factura registrada');
+  });
+}
+function calcFac(){
+  const m=parseFloat(document.getElementById('m-mon')?.value)||0;
+  const iv=parseFloat(document.getElementById('m-iva')?.value)||0;
+  const el=document.getElementById('fac-res');
+  if(el)el.textContent=`Total con IVA: ${fmt(m*(1+iv/100))}`;
+}
+function delFactura(id){
+  if(!confirm('¿Eliminar factura?'))return;
+  DB.set(K.fac,DB.arr(K.fac).filter(x=>x.id!==id));
+  RENDERS.facturas();toast('Eliminado','err');
+}
+
+// ─── CC PROVEEDORES ────────────────────────────────────────
+RENDERS.ccprov=function(){
+  const movs=DB.arr(K.ccp);const provs=DB.arr(K.prov);
+  const selP=(document.getElementById('ccp-prov')||{}).value||'';
+  const filtered=selP?movs.filter(m=>m.provId===selP):movs;
+  // saldo por proveedor
+  const saldos={};
+  movs.forEach(m=>{if(!saldos[m.provId])saldos[m.provId]=0;saldos[m.provId]+=(m.tipo==='compra'?(+m.monto||0):-(+m.monto||0))});
+  document.getElementById('sec-ccprov').innerHTML=`
+    <div class="sg">
+      ${provs.map(p=>`<div class="stc"><div class="lbl">${p.nombre}</div>
+        <div class="val ${(saldos[p.id]||0)>0?'td':''}">${fmt(saldos[p.id]||0)}</div>
+        <div class="sub">Deuda pendiente</div></div>`).join('')}
+    </div>
+    <div class="card"><div class="ch"><h3>Movimientos</h3>
+      <div class="gap">
+        <select id="ccp-prov" class="fc" onchange="RENDERS.ccprov()" style="max-width:180px">
+          <option value="">Todos los proveedores</option>${provOpts(selP)}
+        </select>
+        <button class="btn bp btn-sm" onclick="openCCProv()">+ Registrar movimiento</button>
+      </div>
+    </div><div class="cb">
+      <div class="tw"><table><thead><tr><th>Fecha</th><th>Proveedor</th><th>Tipo</th><th>Monto</th><th>Descripción</th><th></th></tr></thead><tbody>
+      ${filtered.length?filtered.slice().reverse().map(m=>`<tr>
+        <td>${fmtDate(m.fecha)}</td><td>${getProv(m.provId).nombre||'—'}</td>
+        <td><span class="badge ${m.tipo==='compra'?'b-red':'b-green'}">${m.tipo==='compra'?'Compra':'Pago'}</span></td>
+        <td class="${m.tipo==='compra'?'td':'tg'} fw">${fmt(m.monto)}</td>
+        <td>${m.desc||'—'}</td>
+        <td><button class="btn bd btn-sm" onclick="delCCProv('${m.id}')">🗑</button></td>
+      </tr>`).join(''):`<tr><td colspan="6" class="empty">Sin movimientos</td></tr>`}
+      </tbody></table></div>
+    </div></div>
+  `;
+};
+function openCCProv(){
+  openModal('Registrar movimiento CC Proveedor',`
+    <div class="fg"><label class="fl">Proveedor *</label><select id="m-prov" class="fc"><option value="">—</option>${provOpts()}</select></div>
+    <div class="fr"><div class="fg"><label class="fl">Tipo *</label><select id="m-tipo" class="fc"><option value="compra">Compra (suma deuda)</option><option value="pago">Pago (reduce deuda)</option></select></div>
+    <div class="fg"><label class="fl">Monto *</label><input id="m-mon" class="fc" type="number" step="0.01"></div></div>
+    <div class="fr"><div class="fg"><label class="fl">Fecha</label><input id="m-fec" class="fc" type="date" value="${today()}"></div>
+    <div class="fg"><label class="fl">Descripción</label><input id="m-desc" class="fc"></div></div>
+  `,()=>{
+    const provId=document.getElementById('m-prov').value;
+    const monto=parseFloat(document.getElementById('m-mon').value);
+    if(!provId||isNaN(monto)){toast('Proveedor y monto son obligatorios','err');return}
+    const arr=DB.arr(K.ccp);
+    arr.push({id:uid(),provId,tipo:document.getElementById('m-tipo').value,
+      monto,fecha:document.getElementById('m-fec').value,desc:document.getElementById('m-desc').value});
+    DB.set(K.ccp,arr);closeModal();RENDERS.ccprov();toast('Movimiento registrado');
+  });
+}
+function delCCProv(id){
+  if(!confirm('¿Eliminar movimiento?'))return;
+  DB.set(K.ccp,DB.arr(K.ccp).filter(x=>x.id!==id));
+  RENDERS.ccprov();toast('Eliminado','err');
+}
+</script>
+<script>
+// ─── VENTAS LOCAL ──────────────────────────────────────────
+RENDERS.vlocal=function(){
+  const ventas=DB.arr(K.vl).filter(v=>v.sucId===CU.sucId);
+  const t=today();
+  const hoy=ventas.filter(v=>v.fecha===t).reduce((a,v)=>a+(+v.monto||0),0);
+  const mes=ventas.filter(v=>v.fecha?.slice(0,7)===t.slice(0,7)).reduce((a,v)=>a+(+v.monto||0),0);
+  document.getElementById('sec-vlocal').innerHTML=`
+    <div class="sg">
+      <div class="stc"><div class="lbl">Ventas hoy</div><div class="val tg">${fmt(hoy)}</div></div>
+      <div class="stc"><div class="lbl">Ventas este mes</div><div class="val">${fmt(mes)}</div></div>
+      <div class="stc"><div class="lbl">Registros hoy</div><div class="val">${ventas.filter(v=>v.fecha===t).length}</div></div>
+    </div>
+    <div class="card"><div class="ch"><h3>Ventas local — ${getSuc(CU.sucId).nombre}</h3>
+      <button class="btn bp btn-sm" onclick="openVLocal()">+ Registrar venta</button>
+    </div><div class="cb">
+      <div class="tw"><table><thead><tr>
+        <th>Fecha</th><th>Monto</th><th>Método de pago</th><th>Observaciones</th><th></th>
+      </tr></thead><tbody>
+      ${ventas.length?ventas.slice().reverse().slice(0,100).map(v=>`<tr>
+        <td>${fmtDate(v.fecha)}</td>
+        <td class="fw tg">${fmt(v.monto)}</td>
+        <td>${v.metodo||'—'}</td>
+        <td>${v.obs||'—'}</td>
+        <td><button class="btn bd btn-sm" onclick="delVLocal('${v.id}')">🗑</button></td>
+      </tr>`).join(''):`<tr><td colspan="5" class="empty">No hay ventas registradas</td></tr>`}
+      </tbody></table></div>
+    </div></div>
+  `;
+};
+function openVLocal(){
+  openModal('Registrar venta local',`
+    <div class="fr"><div class="fg"><label class="fl">Monto *</label><input id="m-mon" class="fc" type="number" step="0.01" autofocus></div>
+    <div class="fg"><label class="fl">Método de pago</label><select id="m-met" class="fc">
+      <option>Efectivo</option><option>Débito</option><option>Crédito</option><option>Transferencia</option><option>QR</option>
+    </select></div></div>
+    <div class="fg"><label class="fl">Fecha</label><input id="m-fec" class="fc" type="date" value="${today()}"></div>
+    <div class="fg"><label class="fl">Observaciones</label><input id="m-obs" class="fc"></div>
+  `,()=>{
+    const monto=parseFloat(document.getElementById('m-mon').value);
+    if(isNaN(monto)||monto<=0){toast('Ingresá un monto válido','err');return}
+    const arr=DB.arr(K.vl);
+    arr.push({id:uid(),sucId:CU.sucId,monto,metodo:document.getElementById('m-met').value,
+      fecha:document.getElementById('m-fec').value,obs:document.getElementById('m-obs').value,usuario:CU.nombre});
+    DB.set(K.vl,arr);closeModal();RENDERS.vlocal();toast('Venta registrada');
+  });
+}
+function delVLocal(id){
+  if(!confirm('¿Eliminar venta?'))return;
+  DB.set(K.vl,DB.arr(K.vl).filter(x=>x.id!==id));RENDERS.vlocal();toast('Eliminado','err');
+}
+
+// ─── VENTAS MAYORISTA ──────────────────────────────────────
+let vmItems=[];
+RENDERS.vmay=function(){
+  const vms=DB.arr(K.vm);
+  document.getElementById('sec-vmay').innerHTML=`
+    <div class="card"><div class="ch"><h3>Ventas mayorista / Remitos (${vms.length})</h3>
+      <button class="btn bp btn-sm" onclick="openVMay()">+ Nuevo remito</button>
+    </div><div class="cb">
+      <div class="tw"><table><thead><tr>
+        <th>Fecha</th><th>Cliente</th><th>Total</th><th>Condición</th><th>Acciones</th>
+      </tr></thead><tbody>
+      ${vms.length?vms.slice().reverse().map(v=>`<tr>
+        <td>${fmtDate(v.fecha)}</td>
+        <td class="fw">${v.cliente||'—'}</td>
+        <td class="fw tg">${fmt(v.total)}</td>
+        <td><span class="badge ${v.condicion==='contado'?'b-green':'b-orange'}">${v.condicion||'—'}</span></td>
+        <td><div class="gap">
+          <button class="btn bg2 btn-sm" onclick="imprimirRemito('${v.id}')">🖨️ Remito</button>
+          <button class="btn bd btn-sm" onclick="delVM('${v.id}')">🗑</button>
+        </div></td>
+      </tr>`).join(''):`<tr><td colspan="5" class="empty">No hay ventas mayoristas</td></tr>`}
+      </tbody></table></div>
+    </div></div>
+  `;
+};
+function openVMay(){
+  vmItems=[{prod:'',qty:1,precio:0}];
+  openModal('Nuevo remito mayorista',buildVMayForm(),'','Guardar remito');
+  document.getElementById('modal-box').classList.add('wide');
+}
+function buildVMayForm(){
+  return`
+    <div class="fr"><div class="fg"><label class="fl">Cliente *</label><input id="m-cli" class="fc"></div>
+    <div class="fg"><label class="fl">Condición</label><select id="m-cond" class="fc"><option value="contado">Contado</option><option value="cc">Cuenta corriente</option></select></div></div>
+    <div class="fg"><label class="fl">Fecha</label><input id="m-fec" class="fc" type="date" value="${today()}"></div>
+    <hr>
+    <div class="fw mb2">Productos del remito:</div>
+    <div id="vm-items">
+      ${vmItems.map((it,i)=>`
+        <div class="fr3 mb2">
+          <input class="fc" placeholder="Producto" id="vmi-p-${i}" value="${it.prod}">
+          <input class="fc" type="number" step="0.001" placeholder="Cantidad" id="vmi-q-${i}" value="${it.qty}">
+          <input class="fc" type="number" step="0.01" placeholder="Precio unit." id="vmi-pr-${i}" value="${it.precio}">
+        </div>`).join('')}
+    </div>
+    <button type="button" class="btn bg2 btn-sm mt" onclick="addVMItem()">+ Agregar ítem</button>
+    <div id="vm-total" class="alt alt-b mt">Total: ${fmt(vmItems.reduce((a,it)=>a+(it.qty*it.precio),0))}</div>
+    <div class="fg mt"><label class="fl">Observaciones</label><input id="m-obs" class="fc"></div>
+  `;
+}
+function addVMItem(){
+  const n=vmItems.length;
+  vmItems.push({prod:'',qty:1,precio:0});
+  const c=document.getElementById('vm-items');
+  const d=document.createElement('div');d.className='fr3 mb2';
+  d.innerHTML=`<input class="fc" placeholder="Producto" id="vmi-p-${n}" value="">
+    <input class="fc" type="number" step="0.001" placeholder="Cantidad" id="vmi-q-${n}" value="1">
+    <input class="fc" type="number" step="0.01" placeholder="Precio unit." id="vmi-pr-${n}" value="0">`;
+  c.appendChild(d);
+}
+function saveVMay(){
+  const cli=document.getElementById('m-cli')?.value.trim();
+  if(!cli){toast('Ingresá el cliente','err');return}
+  const items=[];
+  let total=0;
+  vmItems.forEach((_,i)=>{
+    const prod=document.getElementById(`vmi-p-${i}`)?.value.trim();
+    const qty=parseFloat(document.getElementById(`vmi-q-${i}`)?.value)||0;
+    const precio=parseFloat(document.getElementById(`vmi-pr-${i}`)?.value)||0;
+    if(prod&&qty>0){items.push({prod,qty,precio});total+=qty*precio}
+  });
+  if(!items.length){toast('Agregá al menos un producto','err');return}
+  const cond=document.getElementById('m-cond').value;
+  const obj={id:uid(),cliente:cli,condicion:cond,fecha:document.getElementById('m-fec').value,
+    items,total,obs:document.getElementById('m-obs')?.value,sucId:CU.sucId,usuario:CU.nombre};
+  const arr=DB.arr(K.vm);arr.push(obj);DB.set(K.vm,arr);
+  if(cond==='cc'){
+    const ccc=DB.arr(K.ccc);
+    let c=ccc.find(x=>x.nombre===cli);
+    if(!c){c={id:uid(),nombre:cli,movs:[]};ccc.push(c)}
+    c.movs.push({id:uid(),tipo:'venta',monto:total,fecha:obj.fecha,desc:`Remito ${obj.id}`});
+    DB.set(K.ccc,ccc);
+  }
+  closeModal();RENDERS.vmay();toast('Remito guardado');
+}
+function imprimirRemito(id){
+  const v=DB.arr(K.vm).find(x=>x.id===id);if(!v)return;
+  const w=window.open('','_blank');
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Remito</title>
+    <style>body{font-family:sans-serif;padding:20px;font-size:13px}h2{font-size:18px}table{width:100%;border-collapse:collapse}th,td{padding:6px;border:1px solid #ddd}th{background:#f5f5f5}.total{font-size:16px;font-weight:700;text-align:right;margin-top:10px}</style></head><body>
+    <h2>🌿 SUR ALIMENTOS — Remito</h2>
+    <p><strong>Cliente:</strong> ${v.cliente} | <strong>Fecha:</strong> ${fmtDate(v.fecha)} | <strong>Condición:</strong> ${v.condicion}</p>
+    <table><thead><tr><th>Producto</th><th>Cantidad</th><th>Precio Unit.</th><th>Subtotal</th></tr></thead><tbody>
+    ${v.items.map(it=>`<tr><td>${it.prod}</td><td>${fmtN(it.qty,3)}</td><td>${fmt(it.precio)}</td><td>${fmt(it.qty*it.precio)}</td></tr>`).join('')}
+    </tbody></table>
+    <div class="total">Total: ${fmt(v.total)}</div>
+    <p style="margin-top:20px;font-size:11px;color:#666">${v.obs||''}</p>
+    <script>window.print()<\/script></body></html>`);
+}
+function delVM(id){
+  if(!confirm('¿Eliminar remito?'))return;
+  DB.set(K.vm,DB.arr(K.vm).filter(x=>x.id!==id));RENDERS.vmay();toast('Eliminado','err');
+}
+
+// ─── PEDIDOS DE REPARTO ────────────────────────────────────
+RENDERS.pedidos=function(){
+  const peds=DB.arr(K.ped);
+  const estF=(document.getElementById('ped-est')||{}).value||'';
+  const filtered=estF?peds.filter(p=>p.estado===estF):peds;
+  const cnt={pendiente:0,entregado:0,cobrado:0};
+  peds.forEach(p=>cnt[p.estado]=(cnt[p.estado]||0)+1);
+  document.getElementById('sec-pedidos').innerHTML=`
+    <div class="sg">
+      <div class="stc"><div class="lbl">Pendientes</div><div class="val" style="color:var(--warn)">${cnt.pendiente||0}</div></div>
+      <div class="stc"><div class="lbl">Entregados</div><div class="val" style="color:var(--p)">${cnt.entregado||0}</div></div>
+      <div class="stc"><div class="lbl">Cobrados</div><div class="val tg">${cnt.cobrado||0}</div></div>
+    </div>
+    <div class="card"><div class="ch"><h3>Pedidos de reparto</h3>
+      <div class="gap">
+        <select id="ped-est" class="fc" onchange="RENDERS.pedidos()" style="max-width:150px">
+          <option value="">Todos</option><option value="pendiente">Pendiente</option><option value="entregado">Entregado</option><option value="cobrado">Cobrado</option>
+        </select>
+        <button class="btn bp btn-sm" onclick="openPedido()">+ Nuevo pedido</button>
+      </div>
+    </div><div class="cb">
+      <div class="tw"><table><thead><tr>
+        <th>Cliente</th><th>Dirección</th><th>Monto</th><th>Fecha</th><th>Estado</th><th>Observaciones</th><th>Acciones</th>
+      </tr></thead><tbody>
+      ${filtered.length?filtered.slice().reverse().map(p=>`<tr>
+        <td class="fw">${p.cliente||'—'}</td>
+        <td>${p.dir||'—'}</td>
+        <td>${fmt(p.monto)}</td>
+        <td>${fmtDate(p.fecha)}</td>
+        <td><span class="badge ${p.estado==='pendiente'?'b-orange':p.estado==='entregado'?'b-blue':'b-green'}">${p.estado}</span></td>
+        <td>${p.obs||'—'}</td>
+        <td><div class="gap">
+          ${p.estado==='pendiente'?`<button class="btn bw btn-sm" onclick="avanzarPedido('${p.id}','entregado')">→ Entregado</button>`:''}
+          ${p.estado==='entregado'?`<button class="btn bs btn-sm" onclick="avanzarPedido('${p.id}','cobrado')">→ Cobrado</button>`:''}
+          <button class="btn bd btn-sm" onclick="delPedido('${p.id}')">🗑</button>
+        </div></td>
+      </tr>`).join(''):`<tr><td colspan="7" class="empty">No hay pedidos</td></tr>`}
+      </tbody></table></div>
+    </div></div>
+  `;
+};
+function openPedido(){
+  openModal('Nuevo pedido de reparto',`
+    <div class="fr"><div class="fg"><label class="fl">Cliente *</label><input id="m-cli" class="fc"></div>
+    <div class="fg"><label class="fl">Monto</label><input id="m-mon" class="fc" type="number" step="0.01"></div></div>
+    <div class="fg"><label class="fl">Dirección</label><input id="m-dir" class="fc"></div>
+    <div class="fg"><label class="fl">Fecha</label><input id="m-fec" class="fc" type="date" value="${today()}"></div>
+    <div class="fg"><label class="fl">Observaciones</label><textarea id="m-obs" class="fc" rows="2"></textarea></div>
+  `,()=>{
+    const cli=document.getElementById('m-cli').value.trim();
+    if(!cli){toast('Cliente obligatorio','err');return}
+    const arr=DB.arr(K.ped);
+    arr.push({id:uid(),cliente:cli,monto:parseFloat(document.getElementById('m-mon').value)||0,
+      dir:document.getElementById('m-dir').value,fecha:document.getElementById('m-fec').value,
+      obs:document.getElementById('m-obs').value,estado:'pendiente',sucId:CU.sucId,usuario:CU.nombre});
+    DB.set(K.ped,arr);closeModal();RENDERS.pedidos();toast('Pedido registrado');
+  });
+}
+function avanzarPedido(id,estado){
+  const arr=DB.arr(K.ped);const p=arr.find(x=>x.id===id);if(p)p.estado=estado;
+  DB.set(K.ped,arr);RENDERS.pedidos();toast(`Marcado como ${estado}`);
+}
+function delPedido(id){
+  if(!confirm('¿Eliminar pedido?'))return;
+  DB.set(K.ped,DB.arr(K.ped).filter(x=>x.id!==id));RENDERS.pedidos();toast('Eliminado','err');
+}
+</script>
+<script>
+// ─── CC CLIENTES ───────────────────────────────────────────
+RENDERS.ccclientes=function(){
+  const clientes=DB.arr(K.ccc);
+  const selC=(document.getElementById('ccc-sel')||{}).value||'';
+  document.getElementById('sec-ccclientes').innerHTML=`
+    <div class="card"><div class="ch"><h3>Cuentas corrientes — Clientes</h3>
+      <div class="gap">
+        <button class="btn bp btn-sm" onclick="openCCCli()">+ Registrar movimiento</button>
+        <button class="btn bs btn-sm" onclick="openNuevoCli()">+ Nuevo cliente</button>
+      </div>
+    </div><div class="cb">
+      <div class="sg">
+        ${clientes.map(c=>{const saldo=(c.movs||[]).reduce((a,m)=>a+(m.tipo==='venta'?(+m.monto||0):-(+m.monto||0)),0);
+          return`<div class="stc"><div class="lbl">${c.nombre}</div>
+            <div class="val ${saldo>0?'td':''}">${fmt(saldo)}</div>
+            ${c.limite?`<div class="sub">Límite: ${fmt(c.limite)}</div>`:''}
+          </div>`;}).join('')||'<p class="empty">No hay clientes</p>'}
+      </div>
+      <hr>
+      <div class="fg" style="max-width:240px"><label class="fl">Filtrar por cliente</label>
+        <select id="ccc-sel" class="fc" onchange="RENDERS.ccclientes()">
+          <option value="">Todos</option>
+          ${clientes.map(c=>`<option value="${c.id}"${c.id===selC?' selected':''}>${c.nombre}</option>`).join('')}
+        </select>
+      </div>
+      <div class="tw mt"><table><thead><tr><th>Fecha</th><th>Cliente</th><th>Tipo</th><th>Monto</th><th>Descripción</th><th></th></tr></thead><tbody>
+      ${(selC?clientes.filter(c=>c.id===selC):clientes).flatMap(c=>(c.movs||[]).map(m=>({...m,cNombre:c.nombre,cId:c.id})))
+        .sort((a,b)=>b.fecha?.localeCompare(a.fecha||'')).slice(0,100)
+        .map(m=>`<tr><td>${fmtDate(m.fecha)}</td><td>${m.cNombre}</td>
+          <td><span class="badge ${m.tipo==='venta'?'b-red':'b-green'}">${m.tipo==='venta'?'Venta':'Pago'}</span></td>
+          <td class="${m.tipo==='venta'?'td':'tg'} fw">${fmt(m.monto)}</td>
+          <td>${m.desc||'—'}</td>
+          <td><button class="btn bd btn-sm" onclick="delCCCli('${m.cId}','${m.id}')">🗑</button></td>
+        </tr>`).join()||'<tr><td colspan="6" class="empty">Sin movimientos</td></tr>'}
+      </tbody></table></div>
+    </div></div>
+  `;
+};
+function openNuevoCli(){
+  openModal('Nuevo cliente',`
+    <div class="fg"><label class="fl">Nombre *</label><input id="m-nom" class="fc"></div>
+    <div class="fg"><label class="fl">Límite de crédito (0 = sin límite)</label><input id="m-lim" class="fc" type="number" step="0.01" value="0"></div>
+    <div class="fg"><label class="fl">Teléfono</label><input id="m-tel" class="fc"></div>
+  `,()=>{
+    const nom=document.getElementById('m-nom').value.trim();
+    if(!nom){toast('Nombre obligatorio','err');return}
+    const arr=DB.arr(K.ccc);
+    arr.push({id:uid(),nombre:nom,limite:parseFloat(document.getElementById('m-lim').value)||0,
+      tel:document.getElementById('m-tel').value,movs:[]});
+    DB.set(K.ccc,arr);closeModal();RENDERS.ccclientes();toast('Cliente creado');
+  });
+}
+function openCCCli(){
+  const clis=DB.arr(K.ccc);
+  openModal('Registrar movimiento CC Cliente',`
+    <div class="fg"><label class="fl">Cliente *</label><select id="m-cli" class="fc">
+      <option value="">—</option>${clis.map(c=>`<option value="${c.id}">${c.nombre}</option>`).join('')}
+    </select></div>
+    <div class="fr"><div class="fg"><label class="fl">Tipo *</label><select id="m-tipo" class="fc">
+      <option value="venta">Venta (suma deuda)</option><option value="pago">Pago (reduce deuda)</option>
+    </select></div>
+    <div class="fg"><label class="fl">Monto *</label><input id="m-mon" class="fc" type="number" step="0.01"></div></div>
+    <div class="fr"><div class="fg"><label class="fl">Fecha</label><input id="m-fec" class="fc" type="date" value="${today()}"></div>
+    <div class="fg"><label class="fl">Descripción</label><input id="m-desc" class="fc"></div></div>
+  `,()=>{
+    const cliId=document.getElementById('m-cli').value;
+    const monto=parseFloat(document.getElementById('m-mon').value);
+    if(!cliId||isNaN(monto)){toast('Cliente y monto son obligatorios','err');return}
+    const arr=DB.arr(K.ccc);const c=arr.find(x=>x.id===cliId);if(!c)return;
+    if(!c.movs)c.movs=[];
+    c.movs.push({id:uid(),tipo:document.getElementById('m-tipo').value,monto,
+      fecha:document.getElementById('m-fec').value,desc:document.getElementById('m-desc').value});
+    DB.set(K.ccc,arr);closeModal();RENDERS.ccclientes();toast('Movimiento registrado');
+  });
+}
+function delCCCli(cliId,movId){
+  if(!confirm('¿Eliminar movimiento?'))return;
+  const arr=DB.arr(K.ccc);const c=arr.find(x=>x.id===cliId);
+  if(c)c.movs=(c.movs||[]).filter(m=>m.id!==movId);
+  DB.set(K.ccc,arr);RENDERS.ccclientes();toast('Eliminado','err');
+}
+
+// ─── CAJA DIARIA ───────────────────────────────────────────
+RENDERS.caja=function(){
+  const cajas=DB.arr(K.caja).filter(c=>c.sucId===CU.sucId);
+  const hoy=cajas.find(c=>c.fecha===today());
+  document.getElementById('sec-caja').innerHTML=`
+    <div class="card"><div class="ch"><h3>Caja diaria — ${getSuc(CU.sucId).nombre}</h3></div><div class="cb">
+      ${hoy?`
+        <div class="sg">
+          <div class="stc"><div class="lbl">Apertura</div><div class="val">${fmt(hoy.apertura)}</div></div>
+          <div class="stc"><div class="lbl">Ventas del día</div><div class="val tg">${fmt(hoy.ventas||0)}</div></div>
+          <div class="stc"><div class="lbl">Esperado</div><div class="val">${fmt((+hoy.apertura||0)+(+hoy.ventas||0))}</div></div>
+          ${hoy.cierre!=null?`<div class="stc"><div class="lbl">Cierre real</div><div class="val">${fmt(hoy.cierre)}</div></div>
+          <div class="stc"><div class="lbl">Diferencia</div><div class="val ${hoy.cierre-(+hoy.apertura||0)-(+hoy.ventas||0)>=0?'tg':'td'}">${fmt(hoy.cierre-(+hoy.apertura||0)-(+hoy.ventas||0))}</div></div>`:''}
+        </div>
+        ${hoy.cierre==null?`<button class="btn bs" onclick="cerrarCaja('${hoy.id}')">Cerrar caja de hoy</button>`:`<div class="alt alt-g">Caja cerrada ✓</div>`}
+      `:`
+        <div class="alt alt-b">No hay caja abierta para hoy.</div>
+        <button class="btn bp mt" onclick="abrirCaja()">Abrir caja</button>
+      `}
+    </div></div>
+    <hr>
+    <div class="card"><div class="ch"><h3>Historial de caja</h3></div><div class="cb">
+      <div class="tw"><table><thead><tr><th>Fecha</th><th>Apertura</th><th>Ventas</th><th>Cierre real</th><th>Diferencia</th><th>Usuario</th></tr></thead><tbody>
+      ${cajas.slice().reverse().slice(0,30).map(c=>{
+        const esp=(+c.apertura||0)+(+c.ventas||0);
+        const dif=c.cierre!=null?c.cierre-esp:null;
+        return`<tr><td>${fmtDate(c.fecha)}</td><td>${fmt(c.apertura)}</td><td>${fmt(c.ventas||0)}</td>
+          <td>${c.cierre!=null?fmt(c.cierre):'—'}</td>
+          <td class="${dif==null?'':dif>=0?'tg':'td'}">${dif!=null?fmt(dif):'—'}</td>
+          <td>${c.usuario||'—'}</td></tr>`;
+      }).join('')}
+      </tbody></table></div>
+    </div></div>
+  `;
+};
+function abrirCaja(){
+  const ventasHoy=DB.arr(K.vl).filter(v=>v.sucId===CU.sucId&&v.fecha===today()).reduce((a,v)=>a+(+v.monto||0),0);
+  openModal('Abrir caja',`
+    <div class="fg"><label class="fl">Monto de apertura (efectivo inicial) *</label><input id="m-ap" class="fc" type="number" step="0.01" value="0"></div>
+  `,()=>{
+    const ap=parseFloat(document.getElementById('m-ap').value)||0;
+    const ventas=DB.arr(K.vl).filter(v=>v.sucId===CU.sucId&&v.fecha===today()).reduce((a,v)=>a+(+v.monto||0),0);
+    const arr=DB.arr(K.caja);
+    arr.push({id:uid(),sucId:CU.sucId,fecha:today(),apertura:ap,ventas,cierre:null,usuario:CU.nombre});
+    DB.set(K.caja,arr);closeModal();RENDERS.caja();toast('Caja abierta');
+  });
+}
+function cerrarCaja(id){
+  const arr=DB.arr(K.caja);const c=arr.find(x=>x.id===id);if(!c)return;
+  const ventas=DB.arr(K.vl).filter(v=>v.sucId===CU.sucId&&v.fecha===today()).reduce((a,v)=>a+(+v.monto||0),0);
+  c.ventas=ventas;const esp=(+c.apertura||0)+ventas;
+  openModal('Cerrar caja',`
+    <p class="mb2">Monto esperado en caja: <strong>${fmt(esp)}</strong></p>
+    <div class="fg"><label class="fl">Efectivo real contado *</label><input id="m-cie" class="fc" type="number" step="0.01" value="${esp}"></div>
+  `,()=>{
+    const cie=parseFloat(document.getElementById('m-cie').value)||0;
+    c.cierre=cie;DB.set(K.caja,arr);closeModal();RENDERS.caja();toast('Caja cerrada');
+  });
+}
+
+// ─── GASTOS ────────────────────────────────────────────────
+RENDERS.gastos=function(){
+  const gastos=DB.arr(K.gas).filter(g=>g.sucId===CU.sucId);
+  const t=today();
+  const mes=gastos.filter(g=>g.fecha?.slice(0,7)===t.slice(0,7)).reduce((a,g)=>a+(+g.monto||0),0);
+  document.getElementById('sec-gastos').innerHTML=`
+    <div class="sg">
+      <div class="stc"><div class="lbl">Gastos este mes</div><div class="val td">${fmt(mes)}</div></div>
+      <div class="stc"><div class="lbl">Total registros</div><div class="val">${gastos.length}</div></div>
+    </div>
+    <div class="card"><div class="ch"><h3>Gastos — ${getSuc(CU.sucId).nombre}</h3>
+      <button class="btn bp btn-sm" onclick="openGasto()">+ Registrar gasto</button>
+    </div><div class="cb">
+      <div class="tw"><table><thead><tr><th>Fecha</th><th>Categoría</th><th>Canal</th><th>Monto</th><th>Descripción</th><th></th></tr></thead><tbody>
+      ${gastos.length?gastos.slice().reverse().map(g=>`<tr>
+        <td>${fmtDate(g.fecha)}</td>
+        <td>${g.cat||'—'}</td>
+        <td><span class="badge ${g.canal==='local'?'b-blue':g.canal==='mayorista'?'b-green':'b-gray'}">${g.canal||'—'}</span></td>
+        <td class="fw td">${fmt(g.monto)}</td>
+        <td>${g.desc||'—'}</td>
+        <td><button class="btn bd btn-sm" onclick="delGasto('${g.id}')">🗑</button></td>
+      </tr>`).join(''):`<tr><td colspan="6" class="empty">Sin gastos registrados</td></tr>`}
+      </tbody></table></div>
+    </div></div>
+  `;
+};
+function openGasto(){
+  openModal('Registrar gasto',`
+    <div class="fr"><div class="fg"><label class="fl">Categoría *</label><select id="m-cat" class="fc">
+      <option>Sueldos</option><option>Alquiler</option><option>Servicios</option><option>Transporte</option><option>Publicidad</option><option>Mantenimiento</option><option>Impuestos</option><option>Otros</option>
+    </select></div>
+    <div class="fg"><label class="fl">Canal *</label><select id="m-canal" class="fc">
+      <option value="local">Local</option><option value="mayorista">Mayorista</option><option value="general">General</option>
+    </select></div></div>
+    <div class="fr"><div class="fg"><label class="fl">Monto *</label><input id="m-mon" class="fc" type="number" step="0.01"></div>
+    <div class="fg"><label class="fl">Fecha</label><input id="m-fec" class="fc" type="date" value="${today()}"></div></div>
+    <div class="fg"><label class="fl">Descripción</label><input id="m-desc" class="fc"></div>
+  `,()=>{
+    const monto=parseFloat(document.getElementById('m-mon').value);
+    if(isNaN(monto)||monto<=0){toast('Monto inválido','err');return}
+    const arr=DB.arr(K.gas);
+    arr.push({id:uid(),sucId:CU.sucId,cat:document.getElementById('m-cat').value,
+      canal:document.getElementById('m-canal').value,monto,
+      fecha:document.getElementById('m-fec').value,desc:document.getElementById('m-desc').value,usuario:CU.nombre});
+    DB.set(K.gas,arr);closeModal();RENDERS.gastos();toast('Gasto registrado');
+  });
+}
+function delGasto(id){
+  if(!confirm('¿Eliminar gasto?'))return;
+  DB.set(K.gas,DB.arr(K.gas).filter(x=>x.id!==id));RENDERS.gastos();toast('Eliminado','err');
+}
+</script>
+<script>
+// ─── AJUSTE DE STOCK ───────────────────────────────────────
+RENDERS.ajuste=function(){
+  const aj=DB.arr(K.aj);
+  document.getElementById('sec-ajuste').innerHTML=`
+    <div class="card"><div class="ch"><h3>Ajuste de stock</h3>
+      <button class="btn bp btn-sm" onclick="openAjuste()">+ Nuevo ajuste</button>
+    </div><div class="cb">
+      <div class="tw"><table><thead><tr>
+        <th>Fecha</th><th>Producto</th><th>Ubicación</th><th>Cantidad anterior</th><th>Cantidad nueva</th><th>Motivo</th><th>Usuario</th>
+      </tr></thead><tbody>
+      ${aj.length?aj.slice().reverse().map(a=>`<tr>
+        <td>${fmtDate(a.fecha)}</td><td class="fw">${a.nombre}</td>
+        <td>${a.lugar==='deposito'?'Depósito':`Suc: ${getSuc(a.sucId).nombre||'—'}`}</td>
+        <td>${fmtN(a.antes,3)}</td>
+        <td class="${+a.despues>+a.antes?'tg':'td'}">${fmtN(a.despues,3)}</td>
+        <td>${a.motivo||'—'}</td><td>${a.usuario||'—'}</td>
+      </tr>`).join(''):`<tr><td colspan="7" class="empty">Sin ajustes</td></tr>`}
+      </tbody></table></div>
+    </div></div>
+  `;
+};
+function openAjuste(){
+  openModal('Ajuste de stock',`
+    <div class="fg"><label class="fl">Ubicación</label><select id="m-lugar" class="fc" onchange="refreshAjusteProds()">
+      <option value="deposito">Depósito central</option>
+      <option value="sucursal">Mi sucursal (${getSuc(CU.sucId).nombre})</option>
+    </select></div>
+    <div class="fg"><label class="fl">Producto *</label><select id="m-prod" class="fc" onchange="refreshAjusteCant()"><option value="">— seleccionar —</option></select></div>
+    <div class="fg"><label class="fl">Cantidad actual</label><input id="m-antes" class="fc" readonly></div>
+    <div class="fg"><label class="fl">Nueva cantidad *</label><input id="m-despues" class="fc" type="number" step="0.001"></div>
+    <div class="fg"><label class="fl">Motivo *</label><input id="m-motivo" class="fc" placeholder="Merma, conteo físico, error..."></div>
+  `,()=>{
+    const prod=document.getElementById('m-prod').value;
+    const antes=parseFloat(document.getElementById('m-antes').value)||0;
+    const despues=parseFloat(document.getElementById('m-despues').value);
+    const motivo=document.getElementById('m-motivo').value.trim();
+    const lugar=document.getElementById('m-lugar').value;
+    if(!prod||isNaN(despues)||!motivo){toast('Completá todos los campos','err');return}
+    const [nombre,idx]=prod.split('||');
+    // update stock
+    if(lugar==='deposito'){
+      const dep=DB.arr(K.dep);const p=dep[parseInt(idx)];if(p)p.qty=despues;DB.set(K.dep,dep);
+    }else{
+      const s=DB.obj(K.stock);const items=s[CU.sucId]||[];const it=items[parseInt(idx)];if(it)it.qty=despues;DB.set(K.stock,s);
+    }
+    const arr=DB.arr(K.aj);
+    arr.push({id:uid(),nombre,lugar,sucId:CU.sucId,antes,despues,motivo,fecha:today(),usuario:CU.nombre});
+    DB.set(K.aj,arr);closeModal();RENDERS.ajuste();toast('Ajuste realizado');
+  });
+  refreshAjusteProds();
+}
+function refreshAjusteProds(){
+  const lugar=document.getElementById('m-lugar')?.value||'deposito';
+  const sel=document.getElementById('m-prod');if(!sel)return;
+  let opts='<option value="">— seleccionar —</option>';
+  if(lugar==='deposito'){
+    DB.arr(K.dep).forEach((p,i)=>opts+=`<option value="${p.nombre}||${i}">${p.nombre} (${isKg(p.cat)?fmtN(p.qty,3)+'kg':fmtN(p.qty)+'u'})</option>`);
+  }else{
+    (DB.obj(K.stock)[CU.sucId]||[]).forEach((it,i)=>opts+=`<option value="${it.nombre}||${i}">${it.nombre} (${isKg(it.cat)?fmtN(it.qty,3)+'kg':fmtN(it.qty)+'u'})</option>`);
+  }
+  sel.innerHTML=opts;document.getElementById('m-antes').value='';
+}
+function refreshAjusteCant(){
+  const lugar=document.getElementById('m-lugar')?.value||'deposito';
+  const prod=document.getElementById('m-prod')?.value||'';
+  if(!prod)return;
+  const idx=parseInt(prod.split('||')[1]);
+  let qty=0;
+  if(lugar==='deposito'){qty=DB.arr(K.dep)[idx]?.qty||0}
+  else{qty=(DB.obj(K.stock)[CU.sucId]||[])[idx]?.qty||0}
+  const el=document.getElementById('m-antes');if(el){el.value=qty;document.getElementById('m-despues').value=qty}
+}
+
+// ─── PRODUCTOS SUGERIDOS ────────────────────────────────────
+RENDERS.sug=function(){
+  const sugs=DB.arr(K.sug);
+  const estF=(document.getElementById('sug-est')||{}).value||'';
+  const filtered=estF?sugs.filter(s=>s.estado===estF):sugs;
+  document.getElementById('sec-sug').innerHTML=`
+    <div class="card"><div class="ch"><h3>Productos sugeridos por clientes (${sugs.length})</h3>
+      <div class="gap">
+        <select id="sug-est" class="fc" onchange="RENDERS.sug()" style="max-width:150px">
+          <option value="">Todos</option><option value="pendiente">Pendiente</option><option value="evaluado">Evaluado</option><option value="incorporado">Incorporado</option><option value="descartado">Descartado</option>
+        </select>
+        <button class="btn bp btn-sm" onclick="openSug()">+ Registrar sugerencia</button>
+      </div>
+    </div><div class="cb">
+      <div class="tw"><table><thead><tr>
+        <th>Producto</th><th>Cliente</th><th>Fecha</th><th>Estado</th><th>Acciones</th>
+      </tr></thead><tbody>
+      ${filtered.length?filtered.slice().reverse().map(s=>`<tr>
+        <td class="fw">${s.nombre}</td><td>${s.cliente||'—'}</td>
+        <td>${fmtDate(s.fecha)}</td>
+        <td><span class="badge ${s.estado==='pendiente'?'b-orange':s.estado==='evaluado'?'b-blue':s.estado==='incorporado'?'b-green':'b-gray'}">${s.estado}</span></td>
+        <td><div class="gap">
+          <select class="fc" style="font-size:11px;padding:3px" onchange="cambiarEstSug('${s.id}',this.value)">
+            <option value="">Cambiar estado…</option>
+            <option value="pendiente">Pendiente</option><option value="evaluado">Evaluado</option>
+            <option value="incorporado">Incorporado</option><option value="descartado">Descartado</option>
+          </select>
+          <button class="btn bd btn-sm" onclick="delSug('${s.id}')">🗑</button>
+        </div></td>
+      </tr>`).join(''):`<tr><td colspan="5" class="empty">No hay sugerencias</td></tr>`}
+      </tbody></table></div>
+    </div></div>
+  `;
+};
+function openSug(){
+  openModal('Registrar sugerencia',`
+    <div class="fg"><label class="fl">Nombre del producto *</label><input id="m-nom" class="fc"></div>
+    <div class="fg"><label class="fl">Cliente que lo pidió</label><input id="m-cli" class="fc"></div>
+    <div class="fg"><label class="fl">Fecha</label><input id="m-fec" class="fc" type="date" value="${today()}"></div>
+  `,()=>{
+    const nom=document.getElementById('m-nom').value.trim();
+    if(!nom){toast('Nombre obligatorio','err');return}
+    const arr=DB.arr(K.sug);
+    arr.push({id:uid(),nombre:nom,cliente:document.getElementById('m-cli').value,
+      fecha:document.getElementById('m-fec').value,estado:'pendiente'});
+    DB.set(K.sug,arr);closeModal();RENDERS.sug();toast('Sugerencia registrada');
+  });
+}
+function cambiarEstSug(id,est){
+  if(!est)return;
+  const arr=DB.arr(K.sug);const s=arr.find(x=>x.id===id);if(s)s.estado=est;
+  DB.set(K.sug,arr);RENDERS.sug();toast(`Estado: ${est}`);
+}
+function delSug(id){
+  if(!confirm('¿Eliminar sugerencia?'))return;
+  DB.set(K.sug,DB.arr(K.sug).filter(x=>x.id!==id));RENDERS.sug();toast('Eliminado','err');
+}
+
+// ─── ESTADÍSTICAS ──────────────────────────────────────────
+RENDERS.stats=function(){
+  const vm=DB.arr(K.vm);
+  // top productos vendidos por mayorista
+  const prodCount={};
+  vm.forEach(v=>(v.items||[]).forEach(it=>{prodCount[it.prod]=(prodCount[it.prod]||0)+(it.qty*it.precio)}));
+  const topProds=Object.entries(prodCount).sort((a,b)=>b[1]-a[1]).slice(0,10);
+  // top clientes
+  const cliCount={};
+  vm.forEach(v=>{cliCount[v.cliente]=(cliCount[v.cliente]||0)+(+v.total||0)});
+  const topClis=Object.entries(cliCount).sort((a,b)=>b[1]-a[1]).slice(0,10);
+  // gastos por categoria
+  const gastoCat={};
+  DB.arr(K.gas).forEach(g=>{gastoCat[g.cat]=(gastoCat[g.cat]||0)+(+g.monto||0)});
+  document.getElementById('sec-stats').innerHTML=`
+    <div class="fr" style="gap:16px;align-items:flex-start">
+      <div class="card" style="flex:1"><div class="ch"><h3>📊 Top productos (por venta mayorista)</h3></div><div class="cb">
+        ${topProds.length?`<div class="tw"><table><thead><tr><th>#</th><th>Producto</th><th>Total vendido</th></tr></thead><tbody>
+          ${topProds.map((p,i)=>`<tr><td>${i+1}</td><td class="fw">${p[0]}</td><td>${fmt(p[1])}</td></tr>`).join('')}
+        </tbody></table></div>`:'<p class="empty">Sin datos</p>'}
+      </div></div>
+      <div class="card" style="flex:1"><div class="ch"><h3>👥 Top clientes</h3></div><div class="cb">
+        ${topClis.length?`<div class="tw"><table><thead><tr><th>#</th><th>Cliente</th><th>Total comprado</th></tr></thead><tbody>
+          ${topClis.map((c,i)=>`<tr><td>${i+1}</td><td class="fw">${c[0]}</td><td>${fmt(c[1])}</td></tr>`).join('')}
+        </tbody></table></div>`:'<p class="empty">Sin datos</p>'}
+      </div></div>
+    </div>
+    <div class="card"><div class="ch"><h3>💸 Gastos por categoría</h3></div><div class="cb">
+      ${Object.keys(gastoCat).length?`<div class="tw"><table><thead><tr><th>Categoría</th><th>Total</th></tr></thead><tbody>
+        ${Object.entries(gastoCat).sort((a,b)=>b[1]-a[1]).map(g=>`<tr><td>${g[0]}</td><td class="fw td">${fmt(g[1])}</td></tr>`).join('')}
+      </tbody></table></div>`:'<p class="empty">Sin datos de gastos</p>'}
+    </div></div>
+  `;
+};
+
+// ─── REPORTES ──────────────────────────────────────────────
+RENDERS.rep=function(){
+  const t=today();const mesAct=t.slice(0,7);
+  const vl=DB.arr(K.vl).filter(v=>v.fecha?.slice(0,7)===mesAct);
+  const vm=DB.arr(K.vm).filter(v=>v.fecha?.slice(0,7)===mesAct);
+  const gas=DB.arr(K.gas).filter(g=>g.fecha?.slice(0,7)===mesAct);
+  const totalVLocal=vl.reduce((a,v)=>a+(+v.monto||0),0);
+  const totalVMay=vm.reduce((a,v)=>a+(+v.total||0),0);
+  const totalGas=gas.reduce((a,g)=>a+(+g.monto||0),0);
+  document.getElementById('sec-rep').innerHTML=`
+    <div class="sg">
+      <div class="stc"><div class="lbl">Ventas local (mes)</div><div class="val tg">${fmt(totalVLocal)}</div></div>
+      <div class="stc"><div class="lbl">Ventas mayorista (mes)</div><div class="val tg">${fmt(totalVMay)}</div></div>
+      <div class="stc"><div class="lbl">Total ventas (mes)</div><div class="val tg">${fmt(totalVLocal+totalVMay)}</div></div>
+      <div class="stc"><div class="lbl">Gastos (mes)</div><div class="val td">${fmt(totalGas)}</div></div>
+      <div class="stc"><div class="lbl">Resultado bruto</div><div class="val ${totalVLocal+totalVMay-totalGas>=0?'tg':'td'}">${fmt(totalVLocal+totalVMay-totalGas)}</div></div>
+    </div>
+    <div class="card"><div class="ch"><h3>Ventas por día — mes actual</h3></div><div class="cb">
+      <canvas id="rep-chart" height="80"></canvas>
+    </div></div>
+  `;
+  // Chart.js
+  if(window.Chart){
+    const days={};
+    [...vl,...vm].forEach(v=>{if(v.fecha)days[v.fecha]=(days[v.fecha]||0)+(+v.monto||+v.total||0)});
+    const labels=Object.keys(days).sort();
+    const data=labels.map(d=>days[d]);
+    new Chart(document.getElementById('rep-chart'),{
+      type:'bar',data:{labels:labels.map(d=>d.slice(8)),datasets:[{label:'Ventas ($)',data,backgroundColor:'#2563eb'}]},
+      options:{responsive:true,plugins:{legend:{display:false}}}
+    });
+  }
+};
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<script>
+// ─── BUSCADOR ──────────────────────────────────────────────
+RENDERS.buscar=function(){
+  document.getElementById('sec-buscar').innerHTML=`
+    <div class="card"><div class="ch"><h3>Buscador global</h3></div><div class="cb">
+      <div class="sb2">
+        <input id="bq" class="fc" placeholder="Buscar por nombre, código de barras, código interno…" oninput="doBuscar()" style="max-width:400px">
+      </div>
+      <div id="bres"></div>
+    </div></div>
+  `;
+};
+function doBuscar(){
+  const q=(document.getElementById('bq')?.value||'').toLowerCase().trim();
+  const el=document.getElementById('bres');if(!el)return;
+  if(!q){el.innerHTML='';return}
+  const res=[];
+  // Depósito
+  DB.arr(K.dep).forEach(p=>{
+    if(p.nombre?.toLowerCase().includes(q)||p.cb?.toLowerCase().includes(q)||p.ci?.toLowerCase().includes(q)||p.lote?.toLowerCase().includes(q))
+      res.push({tipo:'Depósito',nombre:p.nombre,det:`${isKg(p.cat)?fmtN(p.qty,3)+'kg':fmtN(p.qty)+'u'} | Lote: ${p.lote||'—'} | Venc: ${fmtDate(p.fecVenc)}`});
+  });
+  // Stock sucursales
+  const stock=DB.obj(K.stock);const sucs=DB.arr(K.suc);
+  sucs.forEach(s=>{(stock[s.id]||[]).forEach(it=>{
+    if(it.nombre?.toLowerCase().includes(q)||it.cb?.toLowerCase().includes(q))
+      res.push({tipo:`Stock: ${s.nombre}`,nombre:it.nombre,det:`${isKg(it.cat)?fmtN(it.qty,3)+'kg':fmtN(it.qty)+'u'} | L: ${fmt(it.precioLocal)} | M: ${fmt(it.precioMay)}`});
+  })});
+  // Proveedores
+  DB.arr(K.prov).forEach(p=>{
+    if(p.nombre?.toLowerCase().includes(q))res.push({tipo:'Proveedor',nombre:p.nombre,det:`Canal: ${p.canal}`});
+  });
+  // Clientes CC
+  DB.arr(K.ccc).forEach(c=>{
+    if(c.nombre?.toLowerCase().includes(q)){
+      const saldo=(c.movs||[]).reduce((a,m)=>a+(m.tipo==='venta'?(+m.monto||0):-(+m.monto||0)),0);
+      res.push({tipo:'Cliente CC',nombre:c.nombre,det:`Saldo: ${fmt(saldo)}`});
+    }
+  });
+  if(!res.length){el.innerHTML='<p class="empty">Sin resultados</p>';return}
+  el.innerHTML=`<div class="tw"><table><thead><tr><th>Tipo</th><th>Nombre</th><th>Detalle</th></tr></thead><tbody>
+    ${res.map(r=>`<tr><td><span class="badge b-blue">${r.tipo}</span></td><td class="fw">${r.nombre}</td><td class="tm">${r.det}</td></tr>`).join('')}
+  </tbody></table></div>`;
+}
+
+// ─── USUARIOS ──────────────────────────────────────────────
+RENDERS.usuarios=function(){
+  const users=DB.arr(K.usr);
+  document.getElementById('sec-usuarios').innerHTML=`
+    <div class="card"><div class="ch"><h3>Usuarios del sistema (${users.length})</h3>
+      <button class="btn bp btn-sm" onclick="openUsuario()">+ Nuevo usuario</button>
+    </div><div class="cb">
+      <div class="tw"><table><thead><tr>
+        <th>Nombre</th><th>Usuario</th><th>Rol</th><th>Sucursal</th><th>Acciones</th>
+      </tr></thead><tbody>
+      ${users.map(u=>`<tr>
+        <td class="fw">${u.nombre}</td>
+        <td><code>${u.usuario}</code></td>
+        <td><span class="badge ${u.rol==='admin'?'b-purple':'b-blue'}">${u.rol}</span></td>
+        <td>${getSuc(u.sucId).nombre||'—'}</td>
+        <td>${u.id==='u1'?'<span class="tm" style="font-size:11px">Admin principal</span>':`<div class="gap">
+          <button class="btn bw btn-sm" onclick="editUsuario('${u.id}')">✏️</button>
+          <button class="btn bd btn-sm" onclick="delUsuario('${u.id}')">🗑</button>
+        </div>`}</td>
+      </tr>`).join('')}
+      </tbody></table></div>
+    </div></div>
+  `;
+};
+function openUsuario(id){
+  const users=DB.arr(K.usr);const u=id?users.find(x=>x.id===id):{};
+  openModal(id?'Editar usuario':'Nuevo usuario',`
+    <div class="fr"><div class="fg"><label class="fl">Nombre completo *</label><input id="m-nom" class="fc" value="${u.nombre||''}"></div>
+    <div class="fg"><label class="fl">Nombre de usuario *</label><input id="m-usu" class="fc" value="${u.usuario||''}"></div></div>
+    <div class="fr"><div class="fg"><label class="fl">Contraseña ${id?'(dejar vacío = no cambiar)':' *'}</label><input id="m-pass" class="fc" type="password"></div>
+    <div class="fg"><label class="fl">Rol *</label><select id="m-rol" class="fc">
+      <option value="admin"${u.rol==='admin'?' selected':''}>Admin</option>
+      <option value="cajero"${u.rol==='cajero'?' selected':''}>Cajero</option>
+    </select></div></div>
+    <div class="fg"><label class="fl">Sucursal asignada</label><select id="m-suc" class="fc">${sucOpts(u.sucId)}</select></div>
+  `,()=>{
+    const nom=document.getElementById('m-nom').value.trim();
+    const usu=document.getElementById('m-usu').value.trim();
+    const pass=document.getElementById('m-pass').value;
+    if(!nom||!usu){toast('Nombre y usuario son obligatorios','err');return}
+    if(!id&&!pass){toast('La contraseña es obligatoria para nuevos usuarios','err');return}
+    const arr=DB.arr(K.usr);
+    if(id){
+      const i=arr.findIndex(x=>x.id===id);
+      arr[i]={...arr[i],nombre:nom,usuario:usu,rol:document.getElementById('m-rol').value,sucId:document.getElementById('m-suc').value};
+      if(pass)arr[i].pass=pass;
+    }else{
+      if(arr.find(x=>x.usuario===usu)){toast('El nombre de usuario ya existe','err');return}
+      arr.push({id:uid(),nombre:nom,usuario:usu,pass,rol:document.getElementById('m-rol').value,sucId:document.getElementById('m-suc').value});
+    }
+    DB.set(K.usr,arr);closeModal();RENDERS.usuarios();toast('Usuario guardado');
+  });
+}
+function editUsuario(id){openUsuario(id)}
+function delUsuario(id){
+  if(id==='u1'){toast('No se puede eliminar el admin principal','err');return}
+  if(!confirm('¿Eliminar usuario?'))return;
+  DB.set(K.usr,DB.arr(K.usr).filter(x=>x.id!==id));
+  RENDERS.usuarios();toast('Eliminado','err');
+}
+
+// ─── SUCURSALES ────────────────────────────────────────────
+RENDERS.sucursales=function(){
+  const sucs=DB.arr(K.suc);
+  document.getElementById('sec-sucursales').innerHTML=`
+    <div class="card"><div class="ch"><h3>Sucursales (${sucs.length})</h3>
+      <button class="btn bp btn-sm" onclick="openSucursal()">+ Nueva sucursal</button>
+    </div><div class="cb">
+      <div class="tw"><table><thead><tr><th>Nombre</th><th>Dirección</th><th>Usuarios</th><th>Acciones</th></tr></thead><tbody>
+      ${sucs.map(s=>{
+        const users=DB.arr(K.usr).filter(u=>u.sucId===s.id);
+        const stock=DB.obj(K.stock)[s.id]||[];
+        return`<tr>
+          <td class="fw">${s.nombre}${s.id==='s1'?' <span class="badge b-purple" style="font-size:9px">Principal</span>':''}</td>
+          <td>${s.dir||'—'}</td>
+          <td>${users.length} usuario(s) | ${stock.length} productos</td>
+          <td>${s.id==='s1'?'<span class="tm" style="font-size:11px">No eliminable</span>':`<div class="gap">
+            <button class="btn bw btn-sm" onclick="editSuc('${s.id}')">✏️</button>
+            <button class="btn bd btn-sm" onclick="delSuc('${s.id}')">🗑</button>
+          </div>`}</td>
+        </tr>`;}).join('')}
+      </tbody></table></div>
+    </div></div>
+  `;
+};
+function openSucursal(id){
+  const sucs=DB.arr(K.suc);const s=id?sucs.find(x=>x.id===id):{};
+  openModal(id?'Editar sucursal':'Nueva sucursal',`
+    <div class="fg"><label class="fl">Nombre *</label><input id
